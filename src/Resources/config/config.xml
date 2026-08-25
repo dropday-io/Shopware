@@ -39,5 +39,13 @@
             <helpText lang="de-DE">Nur ändern, wenn Dropday-Support dies anweist, z. B. um auf eine Staging-Umgebung zu verweisen.</helpText>
             <defaultValue>https://dropday.io/api/v1</defaultValue>
         </input-field>
+
+        <component name="sw-dropday-test-connection">
+            <name>testConnection</name>
+            <label>Test connection</label>
+            <label lang="de-DE">Verbindung testen</label>
+            <helpText>Test the connection to the Dropday API with the current configuration.</helpText>
+            <helpText lang="de-DE">Testet die Verbindung zur Dropday API mit der aktuellen Konfiguration.</helpText>
+        </component>
     </card>
 </config>

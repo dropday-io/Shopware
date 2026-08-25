@@ -65,6 +65,35 @@ class DropdayApiClient
         return $this->request('GET', '/products', $salesChannelId, ['query' => ['page' => $page]]);
     }
 
+    /**
+     * Verify that the configured credentials can reach the Dropday API for a given sales
+     * channel. Never throws - failures are captured in the returned result so callers (console
+     * command, admin controller) don't need their own try/catch.
+     */
+    public function testConnection(?string $salesChannelId = null): array
+    {
+        if (!$this->isConfigured($salesChannelId)) {
+            return [
+                'success' => false,
+                'message' => 'Dropday API key or account ID is not configured for this sales channel.',
+            ];
+        }
+
+        try {
+            $this->request('GET', '/products', $salesChannelId, ['query' => ['page' => 1]]);
+
+            return [
+                'success' => true,
+                'message' => 'Connection successful.',
+            ];
+        } catch (DropdayApiException $exception) {
+            return [
+                'success' => false,
+                'message' => $exception->getMessage(),
+            ];
+        }
+    }
+
     public function isConfigured(?string $salesChannelId = null): bool
     {
         return (bool) $this->config('apiKey', $salesChannelId) && (bool) $this->config('accountId', $salesChannelId);

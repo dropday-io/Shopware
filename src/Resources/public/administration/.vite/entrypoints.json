@@ -2,10 +2,12 @@
   "base": "/bundles/dropdayshopware/administration/",
   "entryPoints": {
     "dropday-shopware": {
-      "css": [],
+      "css": [
+        "/bundles/dropdayshopware/administration/assets/dropday-shopware-BGu9B_jq.css"
+      ],
       "dynamic": [],
       "js": [
-        "/bundles/dropdayshopware/administration/assets/dropday-shopware-BdvPi40t.js"
+        "/bundles/dropdayshopware/administration/assets/dropday-shopware-C9F2qTnb.js"
       ],
       "legacy": false,
       "preload": []

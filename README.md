@@ -88,33 +88,32 @@ Failures are logged (Dropday validation errors, transport errors, missing creden
 
 ## Local demo environment
 
-Spin up a full Shopware 6 demo with this plugin installed and activated using [dockware](https://dockware.io):
+Spin up three full Shopware 6 demos with this plugin installed and activated using [dockware](https://dockware.io) — one container per supported major version (6.5, 6.6, 6.7), running concurrently on their own ports so the plugin can be exercised against all three without switching versions:
 
 ```bash
 cp .env.example .env   # optional: set Dropday credentials
 make up
 ```
 
-| URL | Credentials |
-|---|---|
-| Storefront: http://localhost:8080 | — |
-| Admin: http://localhost:8080/admin | `admin` / `shopware` |
-| Adminer: http://localhost:8888 | MySQL `root` / `root` (host `127.0.0.1`) |
+| Version | Storefront | Admin | Adminer |
+|---|---|---|---|
+| 6.5 | http://localhost:8065 | http://localhost:8065/admin | http://localhost:8865 |
+| 6.6 | http://localhost:8066 | http://localhost:8066/admin | http://localhost:8866 |
+| 6.7 | http://localhost:8067 | http://localhost:8067/admin | http://localhost:8867 |
+
+Admin login is `admin` / `shopware` on all three; Adminer uses MySQL `root` / `root` (host `127.0.0.1`).
 
 Useful commands:
 
 ```bash
-make logs    # follow container logs
-make down    # stop containers
+make logs    # follow logs for all three containers
+make down    # stop all three containers
 make reset   # wipe volumes and start fresh
-```
 
-### Shopware version
-
-Default image tag is `6.6-latest`. Override in `.env` or on the command line:
-
-```bash
-SHOPWARE_VERSION=6.7-latest make up
+# Or target a single version:
+make up-65   # / up-66 / up-67
+make down-65 # / down-66 / down-67
+make logs-65 # / logs-66 / logs-67
 ```
 
 ### Dropday credentials
@@ -133,7 +132,11 @@ After boot, wire a Flow Builder flow (see above) so orders are sent to Dropday w
 ## Development notes
 
 - The Flow Builder administration registration in `src/Resources/app/administration/src/main.js` uses the `flowBuilderService` extension API. Verify the exact call signature against the [Shopware Flow Builder extension docs](https://developer.shopware.com/docs/guides/plugins/plugins/framework/flow/add-flow-action.html) for your target version before shipping to production, since this part of the Administration API has evolved across 6.5/6.6/6.7.
-- No console command or "test connection" button is included yet; `DropdayApiClient::isConfigured()` is available for building one.
+- A **test connection** feature is available via:
+  - **Console command**: `bin/console dropday:test-connection` (optionally `--sales-channel=<id>`, or `--all` to test every sales channel)
+  - **Administration**: A "Test connection" button in the plugin configuration (Settings > System > Plugins > Dropday)
+  - **API endpoint**: `POST /api/_action/dropday/test-connection` (optional JSON body `{"salesChannelId": "..."}`; omit to test the default config)
+- The `DropdayApiClient::testConnection()` method can also be used programmatically.
 
 ## Releases
 

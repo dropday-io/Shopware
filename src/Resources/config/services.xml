@@ -20,5 +20,16 @@
             <argument type="service" id="order.repository"/>
             <tag name="flow.action" key="action.dropday.send.order"/>
         </service>
+
+        <service id="Dropday\Shopware\Command\TestConnectionCommand">
+            <argument type="service" id="Dropday\Shopware\Api\DropdayApiClient"/>
+            <argument type="service" id="sales_channel.repository"/>
+            <tag name="console.command"/>
+        </service>
+
+        <service id="Dropday\Shopware\Controller\TestConnectionController">
+            <argument type="service" id="Dropday\Shopware\Api\DropdayApiClient"/>
+            <tag name="controller.service_arguments"/>
+        </service>
     </services>
 </container>

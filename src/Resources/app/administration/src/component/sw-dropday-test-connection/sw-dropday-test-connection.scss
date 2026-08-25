@@ -1,0 +1,16 @@
+.sw-dropday-test-connection {
+    &__result {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 8px;
+
+        &.is--success {
+            color: #37d046;
+        }
+
+        &.is--error {
+            color: #de294c;
+        }
+    }
+}

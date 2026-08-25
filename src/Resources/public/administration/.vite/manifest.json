@@ -1,8 +1,11 @@
 {
   "main.js": {
-    "file": "assets/dropday-shopware-BdvPi40t.js",
+    "file": "assets/dropday-shopware-C9F2qTnb.js",
     "name": "dropday-shopware",
     "src": "main.js",
-    "isEntry": true
+    "isEntry": true,
+    "css": [
+      "assets/dropday-shopware-BGu9B_jq.css"
+    ]
   }
 }

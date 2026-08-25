@@ -1,27 +1,57 @@
-.PHONY: up down logs reset zip
+.PHONY: up down logs reset up-65 up-66 up-67 down-65 down-66 down-67 logs-65 logs-66 logs-67 zip
 
-SHOPWARE_PORT ?= 8080
-# First boot pulls the image and runs plugin install inside boot_end.sh.
+# First boot pulls the images and runs plugin install inside boot_end.sh, per container.
 WAIT_TIMEOUT ?= 300
 
 up:
 	docker compose up -d --wait --wait-timeout $(WAIT_TIMEOUT)
 	@echo ""
-	@echo "Dropday Shopware demo is ready."
-	@echo "  Storefront: http://localhost:$(SHOPWARE_PORT)"
-	@echo "  Admin:      http://localhost:$(SHOPWARE_PORT)/admin  (admin / shopware)"
-	@echo "  Adminer:    http://localhost:8888"
+	@echo "Dropday Shopware demo is ready (admin / shopware on all three):"
+	@echo "  Shopware 6.5 - Storefront: http://localhost:8065  Admin: http://localhost:8065/admin  Adminer: http://localhost:8865"
+	@echo "  Shopware 6.6 - Storefront: http://localhost:8066  Admin: http://localhost:8066/admin  Adminer: http://localhost:8866"
+	@echo "  Shopware 6.7 - Storefront: http://localhost:8067  Admin: http://localhost:8067/admin  Adminer: http://localhost:8867"
 	@echo ""
 
 down:
 	docker compose down
 
 logs:
-	docker compose logs -f shop
+	docker compose logs -f
 
 reset:
 	docker compose down -v
 	$(MAKE) up
+
+# Bring up / tear down / follow logs for a single Shopware version, e.g. `make up-67`.
+up-65:
+	docker compose up -d --wait --wait-timeout $(WAIT_TIMEOUT) shop-65
+	@echo "Shopware 6.5 ready: http://localhost:8065  Admin: http://localhost:8065/admin"
+
+up-66:
+	docker compose up -d --wait --wait-timeout $(WAIT_TIMEOUT) shop-66
+	@echo "Shopware 6.6 ready: http://localhost:8066  Admin: http://localhost:8066/admin"
+
+up-67:
+	docker compose up -d --wait --wait-timeout $(WAIT_TIMEOUT) shop-67
+	@echo "Shopware 6.7 ready: http://localhost:8067  Admin: http://localhost:8067/admin"
+
+down-65:
+	docker compose stop shop-65
+
+down-66:
+	docker compose stop shop-66
+
+down-67:
+	docker compose stop shop-67
+
+logs-65:
+	docker compose logs -f shop-65
+
+logs-66:
+	docker compose logs -f shop-66
+
+logs-67:
+	docker compose logs -f shop-67
 
 # Builds dist/DropdayShopware.zip from the checked-out commit (see bin/build-zip.sh).
 zip:

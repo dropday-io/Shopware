@@ -1,4 +1,7 @@
 {
+    "sw-dropday-test-connection": {
+        "buttonTestConnection": "Verbindung testen"
+    },
     "sw-flow": {
         "actions": {
             "labelDropdaySendOrder": "Bestellung an Dropday senden",

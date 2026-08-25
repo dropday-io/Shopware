@@ -1,7 +1,7 @@
 {
     "name": "dropday-io/shopware",
     "description": "Dropday plugin for Shopware 6 - order synchronisation with the Dropday drop-shipping automation platform.",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "type": "shopware-platform-plugin",
     "license": "MIT",
     "homepage": "https://dropday.io",

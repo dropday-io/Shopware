@@ -10,8 +10,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 /**
  * Thin wrapper around the Dropday REST API (https://docs.dropday.io).
  *
- * Mirrors the official dropday-io/laravel package: createOrder(), getOrders() and getOrder(),
- * plus getProducts() from the products endpoint.
+ * Order endpoints: createOrder(), getOrders() and getOrder(); products endpoint: getProducts().
  */
 class DropdayApiClient
 {

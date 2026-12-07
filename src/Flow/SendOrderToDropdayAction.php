@@ -17,11 +17,10 @@ use Shopware\Core\Framework\Event\OrderAware;
 /**
  * Custom Flow Builder action: "Send order to Dropday".
  *
- * This is the Shopware equivalent of the Dropday PrestaShop module's
- * `hookActionOrderStatusUpdate` / order-status trigger configuration. Instead of a fixed
- * config field listing which order statuses trigger the call, merchants attach this action
- * to any Flow Builder flow (e.g. "Order state changed to Done", "Order transaction state
- * changed to Paid", with optional conditions) via Settings > Shop > Flow Builder.
+ * Instead of a fixed config field listing which order statuses trigger the call, merchants
+ * attach this action to any Flow Builder flow (e.g. "Order state changed to Done", "Order
+ * transaction state changed to Paid", with optional conditions) via Settings > Shop > Flow
+ * Builder.
  */
 class SendOrderToDropdayAction extends FlowAction
 {

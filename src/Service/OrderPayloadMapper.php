@@ -13,8 +13,7 @@ use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
 
 /**
  * Builds a Dropday "create order" payload (https://docs.dropday.io/orders/docs/) from a
- * fully loaded Shopware OrderEntity, mirroring the field mapping used by the Dropday
- * PrestaShop module (getOrderData()).
+ * fully loaded Shopware OrderEntity.
  */
 class OrderPayloadMapper
 {

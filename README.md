@@ -82,6 +82,8 @@ After a successful call, the Dropday reference number returned by the API is sto
 
 Failures are logged (Dropday validation errors, transport errors, missing credentials) via Shopware's default logger and do not interrupt the rest of the flow sequence, so a failure never blocks the checkout or the order process.
 
+An order Dropday already has is not a failure: a `409 Conflict`, or a `422` whose only error is a duplicate `external_id` (how [Dropday documents duplicates](https://docs.dropday.io/orders/docs/create/)), counts as sent. The reference is stored when Dropday returns one.
+
 ## API client
 
 `Dropday\Shopware\Api\DropdayApiClient` wraps the Dropday API (`createOrder`, `getOrders`, `getOrder`, `getProducts`) with Symfony's HTTP client, for custom integrations. The Flow Builder action uses it, so no custom code is needed to start sending orders.

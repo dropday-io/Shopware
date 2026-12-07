@@ -61,6 +61,17 @@ class SendOrderToDropdayActionTest extends DropdayTestCase
         static::assertTrue($this->logger->hasMessageContaining('Failed to send order FLOW-2', 'error'));
     }
 
+    public function testOrderThatAlreadyExistsAtDropdayIsNotAnError(): void
+    {
+        $orderId = $this->createDropdayOrder([['productId' => $this->createDropdayProduct()]], ['orderNumber' => 'FLOW-3']);
+        $this->http->queue(409, ['message' => 'Order already exists', 'reference' => 555]);
+
+        $this->action()->handleFlow($this->flowFor($orderId));
+
+        static::assertSame('555', $this->customFields($orderId)['dropday_reference'] ?? null);
+        static::assertSame([], $this->logger->messages('error'));
+    }
+
     public function testUnknownOrderIsSkipped(): void
     {
         $this->action()->handleFlow($this->flowFor(Uuid::randomHex()));

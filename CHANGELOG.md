@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- An order Dropday already has (HTTP 409, or a 422 on a duplicate `external_id`) is treated as sent instead of logged as an error.
+- `DropdayApiClient::sendOrder()` returns a `DropdayResponse` (status, body or transport error) without throwing, for callers that decide what to retry.
 - Development: PHPUnit integration tests and an end-to-end smoke test (checkout -> Flow Builder -> fake Dropday API), run in the Shopware 6.5, 6.6 and 6.7 containers with `make test` and in GitHub Actions.
 - Development: the container health check now requests the storefront domain (`http://localhost`), so the 6.5 and 6.7 containers report healthy.
 

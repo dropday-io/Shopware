@@ -30,15 +30,46 @@ class DropdayApiClient
      * If live mode is disabled for the sales channel, "test" is forced to true so Dropday
      * validates the payload without routing it to a real supplier.
      *
+     * An order Dropday already has (409, or a 422 on a duplicate external_id) is not an error:
+     * the result then has "duplicate" => true, and "reference" when Dropday returned one.
+     *
      * @throws DropdayApiException
      */
     public function createOrder(array $data, ?string $salesChannelId = null): array
+    {
+        $response = $this->sendOrder($data, $salesChannelId);
+
+        if ($response->isDuplicateOrder()) {
+            $this->logger->info(sprintf(
+                '[dropday] Order %s already exists at Dropday (HTTP %d), treating it as sent.',
+                (string) ($data['external_id'] ?? ''),
+                (int) $response->status
+            ));
+
+            return array_merge($response->content, [
+                'message' => 'Order already exists at Dropday',
+                'reference' => $response->reference(),
+                'duplicate' => true,
+            ]);
+        }
+
+        return $this->throwOnError($response);
+    }
+
+    /**
+     * Submit a new order and return the raw outcome, without throwing for HTTP or transport
+     * errors, so the caller can decide what to retry. Throws only when the API credentials are
+     * not configured.
+     *
+     * @throws DropdayApiException
+     */
+    public function sendOrder(array $data, ?string $salesChannelId = null): DropdayResponse
     {
         if (!$this->isLiveMode($salesChannelId)) {
             $data['test'] = true;
         }
 
-        return $this->request('POST', '/orders', $salesChannelId, ['json' => $data]);
+        return $this->send('POST', '/orders', $salesChannelId, ['json' => $data]);
     }
 
     /**
@@ -116,6 +147,17 @@ class DropdayApiClient
      */
     private function request(string $method, string $path, ?string $salesChannelId, array $options = []): array
     {
+        return $this->throwOnError($this->send($method, $path, $salesChannelId, $options));
+    }
+
+    /**
+     * Performs the request. HTTP and transport errors are returned, not thrown; only missing
+     * credentials throw.
+     *
+     * @throws DropdayApiException
+     */
+    private function send(string $method, string $path, ?string $salesChannelId, array $options = []): DropdayResponse
+    {
         $baseUrl = rtrim((string) $this->config('baseUrl', $salesChannelId, self::DEFAULT_BASE_URL), '/');
         $apiKey = (string) $this->config('apiKey', $salesChannelId, '');
         $accountId = (string) $this->config('accountId', $salesChannelId, '');
@@ -134,26 +176,40 @@ class DropdayApiClient
         try {
             $response = $this->httpClient->request($method, $baseUrl . $path, $options);
             $status = $response->getStatusCode();
-            $content = $response->toArray(false);
+            $content = $response->getContent(false);
         } catch (HttpClientExceptionInterface $exception) {
             $this->logger->error('[dropday] Transport error: ' . $exception->getMessage());
 
-            throw new DropdayApiException('Could not reach the Dropday API: ' . $exception->getMessage(), 0, $exception);
+            return DropdayResponse::transportError($exception->getMessage());
         }
 
-        if ($status === 422) {
-            $this->logger->error('[dropday] Validation error: ' . json_encode($content['errors'] ?? $content, JSON_THROW_ON_ERROR));
+        $decoded = $content === '' ? [] : json_decode($content, true);
 
-            throw new DropdayApiException('Dropday validation error: ' . json_encode($content['errors'] ?? $content, JSON_THROW_ON_ERROR), 422);
+        return new DropdayResponse($status, \is_array($decoded) ? $decoded : []);
+    }
+
+    /**
+     * @throws DropdayApiException
+     */
+    private function throwOnError(DropdayResponse $response): array
+    {
+        if ($response->isTransportError()) {
+            throw new DropdayApiException($response->errorMessage());
         }
 
-        if ($status >= 400) {
-            $message = is_array($content) ? ($content['message'] ?? $content['error'] ?? 'Unknown error') : 'Unknown error';
-            $this->logger->error(sprintf('[dropday] API error (%d): %s', $status, $message));
+        if ($response->status === 422) {
+            $this->logger->error('[dropday] Validation error: ' . json_encode($response->content['errors'] ?? $response->content, \JSON_THROW_ON_ERROR));
 
-            throw new DropdayApiException(sprintf('Dropday API error (%d): %s', $status, $message), $status);
+            throw new DropdayApiException($response->errorMessage(), 422);
         }
 
-        return $content;
+        if ((int) $response->status >= 400) {
+            $message = $response->errorMessage();
+            $this->logger->error('[dropday] ' . $message);
+
+            throw new DropdayApiException($message, (int) $response->status);
+        }
+
+        return $response->content;
     }
 }

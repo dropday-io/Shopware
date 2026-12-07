@@ -124,6 +124,90 @@ class DropdayApiClientTest extends DropdayTestCase
         $this->client->createOrder(['external_id' => '10001']);
     }
 
+    public function testConflictMeansTheOrderAlreadyExists(): void
+    {
+        $this->configureDropday();
+        $this->http->queue(409, ['message' => 'Order already exists', 'reference' => 98]);
+
+        $result = $this->client->createOrder(['external_id' => '10001']);
+
+        static::assertTrue($result['duplicate']);
+        static::assertSame('98', $result['reference']);
+        static::assertTrue($this->logger->hasMessageContaining('already exists at Dropday', 'info'));
+        static::assertSame([], $this->logger->messages('error'));
+    }
+
+    public function testConflictWithoutBodyHasNoReference(): void
+    {
+        $this->configureDropday();
+        $this->http->queue(409, '');
+
+        $result = $this->client->createOrder(['external_id' => '10001']);
+
+        static::assertTrue($result['duplicate']);
+        static::assertNull($result['reference']);
+    }
+
+    public function testDuplicateExternalIdValidationErrorMeansTheOrderAlreadyExists(): void
+    {
+        $this->configureDropday();
+        $this->http->queue(422, ['message' => 'Errors', 'errors' => ['external_id' => ['The external id has already been taken.']]]);
+
+        $result = $this->client->createOrder(['external_id' => '10001']);
+
+        static::assertTrue($result['duplicate']);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>}>
+     */
+    public static function otherValidationErrors(): iterable
+    {
+        yield 'external_id missing' => [['external_id' => ['The external id field is required.']]];
+        yield 'duplicate plus another error' => [['external_id' => ['The external id has already been taken.'], 'shipping_address.city' => ['Required']]];
+        yield 'another field' => [['shipping_address.city' => ['The city has already been taken.']]];
+    }
+
+    /**
+     * @param array<string, mixed> $errors
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('otherValidationErrors')]
+    public function testOtherValidationErrorsStillFail(array $errors): void
+    {
+        $this->configureDropday();
+        $this->http->queue(422, ['message' => 'Errors', 'errors' => $errors]);
+
+        $this->expectException(DropdayApiException::class);
+        $this->expectExceptionCode(422);
+
+        $this->client->createOrder(['external_id' => '10001']);
+    }
+
+    public function testSendOrderReturnsErrorsInsteadOfThrowing(): void
+    {
+        $this->configureDropday();
+        $this->http->queue(503, ['message' => 'Down']);
+        $this->http->queueTransportError('Connection refused');
+        $this->http->queue(200, '<html>not json</html>');
+
+        $serverError = $this->client->sendOrder(['external_id' => '1']);
+        static::assertSame(503, $serverError->status);
+        static::assertFalse($serverError->isSuccessful());
+        static::assertSame('Dropday API error (503): Down', $serverError->errorMessage());
+
+        $transport = $this->client->sendOrder(['external_id' => '2']);
+        static::assertTrue($transport->isTransportError());
+        static::assertNull($transport->status);
+        static::assertStringContainsString('Connection refused', $transport->errorMessage());
+
+        $notJson = $this->client->sendOrder(['external_id' => '3']);
+        static::assertTrue($notJson->isSuccessful());
+        static::assertSame([], $notJson->content);
+        static::assertNull($notJson->reference());
+
+        static::assertTrue($this->http->requests[0]['body']['test']);
+    }
+
     public function testTestConnectionReportsSuccessAndFailure(): void
     {
         $this->configureDropday();

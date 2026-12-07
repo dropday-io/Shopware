@@ -200,6 +200,18 @@ The upgrade lasts until the container is recreated from its image.
 
 Passing the preview is a forward-compatibility check, not a promise of 6.8 support: Shopware can still change 6.8 before its release.
 
+What the preview found, and what changed for 6.8:
+
+| 6.8 change | What the plugin does |
+|---|---|
+| XML service and route definitions in plugins are no longer loaded | `services.php` and `routes.php` instead of `services.xml` and `routes.xml` (6.5–6.7 load them too) |
+| `EntitySearchResult::first()` / `count()` are removed | The plugin and its tests use `getEntities()->first()` / `->count()` |
+| Flows run after the order is saved (`FLOW_EXECUTION_AFTER_BUSINESS_PROCESS`) | Works as is: the "Send order to Dropday" action and the retry queue pass every test |
+| The new administration (navigation, Meteor components) | The order page cards and the configuration components work as is |
+| dockware's demo data and sample plugins don't boot with the flag | Deactivated in the preview container; the end-to-end tests create their own product when the shop has none |
+
+Status: all PHPUnit tests and end-to-end scenarios pass on the preview (Shopware 6.7.17.0 with `v6.8.0.0`).
+
 ### Dropday credentials
 
 Optional. If set in `.env`, they are written into the plugin config on container boot:

@@ -34,6 +34,9 @@ Reliable sending with retries, track and trace, and more order data for Dropday.
 ### Shopware 6.8 readiness
 
 - Service and route definitions moved from XML (`services.xml`, `routes.xml`) to PHP (`services.php`, `routes.php`): Shopware 6.8 no longer loads XML definitions from plugins (6.7 refuses them with the `v6.8.0.0` flag). 6.5, 6.6 and 6.7 load the PHP files too.
+- Tests use `EntitySearchResult::getEntities()` before `first()` / `count()`, which 6.8 removes from the search result.
+- The end-to-end tests create their own product when the shop has none (the 6.8 preview shop runs without dockware's demo data), and remove it afterwards.
+- With these, all PHPUnit tests and end-to-end scenarios pass on the 6.8 preview (6.7.17.0 with `v6.8.0.0`), including the new administration and flows running after the order is saved.
 
 ### Fixes
 

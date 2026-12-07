@@ -30,7 +30,7 @@ class RetryPendingOrdersTaskTest extends DropdayTestCase
 
         $criteria = new Criteria();
         $criteria->addFilter(new EqualsFilter('name', RetryPendingOrdersTask::getTaskName()));
-        $task = static::getContainer()->get('scheduled_task.repository')->search($criteria, Context::createDefaultContext())->first();
+        $task = static::getContainer()->get('scheduled_task.repository')->search($criteria, Context::createDefaultContext())->getEntities()->first();
 
         static::assertNotNull($task);
         static::assertSame(RetryPendingOrdersTask::class, $task->getScheduledTaskClass());

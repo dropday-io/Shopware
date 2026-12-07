@@ -30,6 +30,9 @@ final class DropdayE2E
     /** @var array<string, mixed>|null */
     private ?array $storefront = null;
 
+    /** @var list<array{0: string, 1: string}> entity name and id, deleted at the end of the run */
+    private array $createdEntities = [];
+
     public function __construct(
         public readonly string $shopUrl,
         private readonly string $adminUser,
@@ -390,6 +393,9 @@ final class DropdayE2E
             foreach (array_unique($this->createdCustomerIds) as $customerId) {
                 $this->admin('DELETE', '/api/customer/' . $customerId, null, false);
             }
+            foreach ($this->createdEntities as [$entity, $id]) {
+                $this->admin('DELETE', '/api/' . str_replace('_', '-', $entity) . '/' . $id, null, false);
+            }
 
             if ($this->adminToken !== null) {
                 $restore = [];
@@ -508,7 +514,46 @@ final class DropdayE2E
             }
         }
 
-        throw new \RuntimeException('No buyable product found in the storefront.');
+        // E.g. the 6.8 preview shop, whose demo data plugin (and with it the demo products) is
+        // switched off: bring a product of our own.
+        return $this->createTestProduct();
+    }
+
+    /**
+     * Creates a buyable product with a tag, category and manufacturer, visible in the storefront.
+     * Removed again at the end of the run.
+     */
+    private function createTestProduct(): string
+    {
+        $suffix = bin2hex(random_bytes(4));
+        $ids = [
+            'product' => bin2hex(random_bytes(16)),
+            'product_manufacturer' => bin2hex(random_bytes(16)),
+            'category' => bin2hex(random_bytes(16)),
+            'tag' => bin2hex(random_bytes(16)),
+        ];
+        $taxId = $this->admin('POST', '/api/search/tax', ['limit' => 1])['body']['data'][0]['id']
+            ?? throw new \RuntimeException('No tax rate found to create a test product.');
+
+        $this->admin('POST', '/api/product', [
+            'id' => $ids['product'],
+            'productNumber' => 'DROPDAY-E2E-' . $suffix,
+            'name' => 'Dropday E2E product',
+            'stock' => 100,
+            'active' => true,
+            'taxId' => $taxId,
+            'price' => [['currencyId' => 'b7d2554b0ce847cd82f3ac9bd1c0dfca', 'gross' => 24.95, 'net' => 20.97, 'linked' => true]],
+            'manufacturer' => ['id' => $ids['product_manufacturer'], 'name' => 'Dropday E2E brand'],
+            'categories' => [['id' => $ids['category'], 'name' => 'Dropday E2E category']],
+            'tags' => [['id' => $ids['tag'], 'name' => 'Dropday E2E tag ' . $suffix]],
+            'visibilities' => [['salesChannelId' => $this->storefront()['id'], 'visibility' => 30]],
+        ]);
+
+        foreach ($ids as $entity => $id) {
+            $this->createdEntities[] = [$entity, $id];
+        }
+
+        return $ids['product'];
     }
 
     /**

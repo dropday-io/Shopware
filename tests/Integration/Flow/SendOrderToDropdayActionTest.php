@@ -164,6 +164,7 @@ class SendOrderToDropdayActionTest extends DropdayTestCase
     {
         $order = static::getContainer()->get('order.repository')
             ->search(new Criteria([$orderId]), Context::createDefaultContext())
+            ->getEntities()
             ->first();
 
         return $order?->getCustomFields() ?? [];

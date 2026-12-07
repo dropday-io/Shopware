@@ -242,7 +242,7 @@ class WebhookControllerTest extends DropdayTestCase
     {
         $criteria = (new Criteria())->addAssociation('stateMachineState');
         $criteria->addFilter(new \Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\EqualsFilter('orderId', $orderId));
-        $delivery = static::getContainer()->get('order_delivery.repository')->search($criteria, Context::createDefaultContext())->first();
+        $delivery = static::getContainer()->get('order_delivery.repository')->search($criteria, Context::createDefaultContext())->getEntities()->first();
 
         return [
             'trackingCodes' => $delivery->getTrackingCodes(),

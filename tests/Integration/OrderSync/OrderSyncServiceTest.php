@@ -292,7 +292,7 @@ class OrderSyncServiceTest extends DropdayTestCase
 
         $criteria = new Criteria();
         $criteria->addAssociation('order');
-        $rows = static::getContainer()->get('dropday_order_sync.repository')->search($criteria, Context::createDefaultContext());
+        $rows = static::getContainer()->get('dropday_order_sync.repository')->search($criteria, Context::createDefaultContext())->getEntities();
 
         static::assertSame(1, $rows->count());
         static::assertSame($orderId, $rows->first()->getOrderId());
@@ -314,6 +314,7 @@ class OrderSyncServiceTest extends DropdayTestCase
     {
         return static::getContainer()->get('order.repository')
             ->search(new Criteria([$orderId]), Context::createDefaultContext())
+            ->getEntities()
             ->first()
             ?->getCustomFields() ?? [];
     }

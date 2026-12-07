@@ -147,6 +147,63 @@ class OrderPayloadMapperTest extends DropdayTestCase
         static::assertSame(12.1, $line['purchase_price']);
     }
 
+    public function testChosenProductCustomFieldsAndSupplierAreSent(): void
+    {
+        $this->setDropdayConfig([
+            'productCustomFields' => 'supplier_code, is_fragile, empty, nested, unknown',
+            'supplierCustomField' => 'supplier_name',
+        ]);
+        $productId = $this->createDropdayProduct(['customFields' => [
+            'supplier_code' => 'SUP-1',
+            'is_fragile' => true,
+            'empty' => '',
+            'nested' => ['a' => 1],
+            'supplier_name' => ' Acme Supplies ',
+            'not_chosen' => 'x',
+        ]]);
+        $orderId = $this->createDropdayOrder([[
+            'productId' => $productId,
+            'payload' => ['productNumber' => 'DD-CF', 'options' => [['group' => 'Size', 'option' => 'XL']]],
+        ]]);
+
+        $line = $this->mapper()->map($this->loadOrderForDropday($orderId), Context::createDefaultContext())['products'][0];
+
+        static::assertSame('Acme Supplies', $line['supplier']);
+        static::assertSame(['supplier_code' => 'SUP-1', 'is_fragile' => 1, 'Size' => 'XL'], $line['custom']);
+    }
+
+    public function testVariantInheritsProductCustomFields(): void
+    {
+        $this->setDropdayConfig(['productCustomFields' => 'supplier_code', 'supplierCustomField' => 'supplier_name']);
+        $parentId = $this->createDropdayProduct(['productNumber' => 'DD-CF-PARENT', 'customFields' => ['supplier_code' => 'SUP-P', 'supplier_name' => 'Parent Supplier']]);
+        $variantId = $this->createDropdayProduct([
+            'parentId' => $parentId,
+            'productNumber' => 'DD-CF-PARENT.1',
+            'name' => null,
+            'price' => null,
+            'tax' => null,
+            'manufacturer' => null,
+            'categories' => null,
+        ]);
+        $orderId = $this->createDropdayOrder([['productId' => $variantId]]);
+
+        $line = $this->mapper()->map($this->loadOrderForDropday($orderId), Context::createDefaultContext())['products'][0];
+
+        static::assertSame('Parent Supplier', $line['supplier']);
+        static::assertSame(['supplier_code' => 'SUP-P'], $line['custom']);
+    }
+
+    public function testProductCustomFieldsAreNotSentByDefault(): void
+    {
+        $productId = $this->createDropdayProduct(['customFields' => ['supplier_code' => 'SUP-1', 'supplier_name' => 'Acme']]);
+        $orderId = $this->createDropdayOrder([['productId' => $productId]]);
+
+        $line = $this->mapper()->map($this->loadOrderForDropday($orderId), Context::createDefaultContext())['products'][0];
+
+        static::assertArrayNotHasKey('supplier', $line);
+        static::assertArrayNotHasKey('custom', $line);
+    }
+
     private function mapper(): OrderPayloadMapper
     {
         return static::getContainer()->get(OrderPayloadMapper::class);

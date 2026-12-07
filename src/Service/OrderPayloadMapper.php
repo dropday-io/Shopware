@@ -152,6 +152,8 @@ class OrderPayloadMapper
             if ($categoryName) {
                 $line['category'] = $categoryName;
             }
+
+            $line = array_merge($line, $this->dimensions($product));
         }
 
         $custom = $this->mapCustomOptions($payload);
@@ -160,6 +162,33 @@ class OrderPayloadMapper
         }
 
         return $line;
+    }
+
+    /**
+     * Height, width and length in centimetres and weight in kilograms. Shopware stores
+     * dimensions in millimetres. Dropday doesn't
+     * document units; its examples (height 2.5, width 30, weight 0.45) fit cm and kg. Values
+     * a product doesn't have are left out.
+     *
+     * @return array<string, float>
+     */
+    private function dimensions(ProductEntity $product): array
+    {
+        $values = [
+            'height' => $product->getHeight() !== null ? $product->getHeight() / 10 : null,
+            'width' => $product->getWidth() !== null ? $product->getWidth() / 10 : null,
+            'length' => $product->getLength() !== null ? $product->getLength() / 10 : null,
+            'weight' => $product->getWeight(),
+        ];
+
+        $dimensions = [];
+        foreach ($values as $key => $value) {
+            if ($value !== null && $value > 0) {
+                $dimensions[$key] = round((float) $value, 3);
+            }
+        }
+
+        return $dimensions;
     }
 
     private function mapCustomOptions(array $payload): array

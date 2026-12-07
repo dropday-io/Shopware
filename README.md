@@ -73,10 +73,14 @@ On trigger, the order is mapped to the [Dropday "create order"](https://docs.dro
 | `products[].image_url` | Product cover image URL |
 | `products[].brand` | Manufacturer name |
 | `products[].category` | First assigned category name |
+| `products[].height` / `width` / `length` | Product dimensions in **centimetres** (Shopware stores millimetres); left out when not set |
+| `products[].weight` | Product weight in kilograms; left out when not set |
 | `products[].custom` | Variant option group/option pairs, if any |
 | `test` | `true` whenever Live mode is disabled |
 
 After a successful call, the Dropday reference number returned by the API is stored on the order as a custom field (**Dropday > Dropday reference**, visible in the order detail's custom fields tab), so support staff can cross-reference orders without leaving Shopware.
+
+Dropday doesn't document the units of `height`, `width`, `length` and `weight`. The plugin sends centimetres and kilograms, which match the examples in the Dropday API docs.
 
 ## Error handling
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Order lines send the product's `height`, `width` and `length` (in centimetres) and `weight` (in kilograms). Variants inherit what they don't set.
 - Fix: variants now send the data they inherit from their parent product (brand, category, EAN, image, purchase price) instead of leaving it out.
 - Fix: a line whose product was deleted keeps the product id as `external_id` instead of switching to the line item id.
 - Development: PHPUnit integration tests and an end-to-end smoke test (checkout -> Flow Builder -> fake Dropday API), run in the Shopware 6.5, 6.6 and 6.7 containers with `make test` and in GitHub Actions.

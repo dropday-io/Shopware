@@ -147,6 +147,55 @@ class OrderPayloadMapperTest extends DropdayTestCase
         static::assertSame(12.1, $line['purchase_price']);
     }
 
+    public function testDimensionsInCentimetresAndWeightInKilograms(): void
+    {
+        $productId = $this->createDropdayProduct(['height' => 25.0, 'width' => 300.0, 'length' => 452.5, 'weight' => 0.45]);
+        $orderId = $this->createDropdayOrder([['productId' => $productId]]);
+
+        $line = $this->mapper()->map($this->loadOrderForDropday($orderId), Context::createDefaultContext())['products'][0];
+
+        static::assertSame(2.5, $line['height']);
+        static::assertSame(30.0, $line['width']);
+        static::assertSame(45.25, $line['length']);
+        static::assertSame(0.45, $line['weight']);
+    }
+
+    public function testVariantInheritsDimensionsItDoesNotSet(): void
+    {
+        $parentId = $this->createDropdayProduct(['productNumber' => 'DD-DIM-PARENT', 'height' => 100.0, 'width' => 200.0, 'length' => 300.0, 'weight' => 2.0]);
+        $variantId = $this->createDropdayProduct([
+            'parentId' => $parentId,
+            'productNumber' => 'DD-DIM-PARENT.1',
+            'name' => null,
+            'price' => null,
+            'tax' => null,
+            'manufacturer' => null,
+            'categories' => null,
+            'weight' => 2.5,
+        ]);
+        $orderId = $this->createDropdayOrder([['productId' => $variantId]]);
+
+        $line = $this->mapper()->map($this->loadOrderForDropday($orderId), Context::createDefaultContext())['products'][0];
+
+        static::assertSame(10.0, $line['height']);
+        static::assertSame(20.0, $line['width']);
+        static::assertSame(30.0, $line['length']);
+        static::assertSame(2.5, $line['weight'], 'The variant\'s own weight wins.');
+    }
+
+    public function testMissingOrZeroDimensionsAreLeftOut(): void
+    {
+        $productId = $this->createDropdayProduct(['height' => 0.0, 'weight' => 1.2]);
+        $orderId = $this->createDropdayOrder([['productId' => $productId]]);
+
+        $line = $this->mapper()->map($this->loadOrderForDropday($orderId), Context::createDefaultContext())['products'][0];
+
+        static::assertArrayNotHasKey('height', $line);
+        static::assertArrayNotHasKey('width', $line);
+        static::assertArrayNotHasKey('length', $line);
+        static::assertSame(1.2, $line['weight']);
+    }
+
     private function mapper(): OrderPayloadMapper
     {
         return static::getContainer()->get(OrderPayloadMapper::class);

@@ -32,6 +32,7 @@ Go to **Settings > System > Plugins > Dropday** and fill in:
 | Account ID | From your Dropday account settings. |
 | API key | From your Dropday account settings. |
 | API base URL | Defaults to `https://dropday.io/api/v1`. Only change this to point at a staging environment. |
+| Order custom fields | Comma-separated technical names of order custom fields (e.g. extra checkout fields) to send as the order's `custom` data. Empty by default. |
 
 These settings can also be configured per sales channel, since Shopware's system config supports sales-channel-specific overrides.
 
@@ -74,6 +75,7 @@ On trigger, the order is mapped to the [Dropday "create order"](https://docs.dro
 | `products[].brand` | Manufacturer name |
 | `products[].category` | First assigned category name |
 | `products[].custom` | Variant option group/option pairs, if any |
+| `custom` | The order custom fields chosen under **Order custom fields**: scalar values only, booleans as `0`/`1`, empty values left out |
 | `test` | `true` whenever Live mode is disabled |
 
 After a successful call, the Dropday reference number returned by the API is stored on the order as a custom field (**Dropday > Dropday reference**, visible in the order detail's custom fields tab), so support staff can cross-reference orders without leaving Shopware.

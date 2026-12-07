@@ -137,7 +137,7 @@ final class DropdayE2E
      *
      * @return array{id: string, orderNumber: string, customerId: string|null, productId: string}
      */
-    public function placeOrder(int $quantity = 1): array
+    public function placeOrder(int $quantity = 1, ?string $productId = null): array
     {
         $storefront = $this->storefront();
 
@@ -168,7 +168,7 @@ final class DropdayE2E
             $this->createdCustomerIds[] = $register['body']['id'];
         }
 
-        $productId = $this->buyableProductId($storefront['accessKey'], $token);
+        $productId ??= $this->buyableProductId($storefront['accessKey'], $token);
 
         $this->store('POST', '/store-api/checkout/cart/line-item', [
             'items' => [['type' => 'product', 'referencedId' => $productId, 'id' => $productId, 'quantity' => $quantity]],
@@ -184,6 +184,16 @@ final class DropdayE2E
             'customerId' => $order['body']['orderCustomer']['customerId'] ?? null,
             'productId' => $productId,
         ];
+    }
+
+    /**
+     * The id of a product a guest can buy in the storefront.
+     */
+    public function buyableProduct(): string
+    {
+        $storefront = $this->storefront();
+
+        return $this->buyableProductId($storefront['accessKey'], '');
     }
 
     /**
@@ -455,7 +465,7 @@ final class DropdayE2E
 
     private function buyableProductId(string $accessKey, string $token): string
     {
-        $products = $this->store('POST', '/store-api/product', ['limit' => 50], $token, $accessKey);
+        $products = $this->store('POST', '/store-api/product', ['limit' => 50], $token !== '' ? $token : null, $accessKey);
 
         foreach ($products['body']['elements'] ?? [] as $product) {
             if (($product['available'] ?? false) && (int) ($product['childCount'] ?? 0) === 0 && (int) ($product['calculatedMaxPurchase'] ?? 1) > 0) {

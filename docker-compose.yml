@@ -11,7 +11,8 @@ x-dropday-shop: &dropday-shop
   # Healthy only after boot_end.sh finishes installing the plugin (ready marker).
   # Apache comes up before boot_end, so a plain HTTP check races the install.
   healthcheck:
-    test: ["CMD-SHELL", "test -f /tmp/dropday-plugin-ready && curl -fsS http://127.0.0.1/ >/dev/null"]
+    # The storefront domain is http://localhost: a request to 127.0.0.1 matches no sales channel.
+    test: ["CMD-SHELL", "test -f /tmp/dropday-plugin-ready && curl -fsS http://localhost/ >/dev/null"]
     interval: 5s
     timeout: 5s
     retries: 60

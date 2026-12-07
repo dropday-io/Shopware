@@ -40,12 +40,32 @@
             <defaultValue>https://dropday.io/api/v1</defaultValue>
         </input-field>
 
+        <input-field type="text">
+            <name>webhookBaseUrl</name>
+            <label>Webhook base URL</label>
+            <label lang="de-DE">Basis-URL für den Webhook</label>
+            <placeholder>https://www.example.com</placeholder>
+            <placeholder lang="de-DE">https://www.example.com</placeholder>
+            <helpText>The public URL of this shop, which Dropday sends track and trace to. Leave empty to use the shop URL (APP_URL).</helpText>
+            <helpText lang="de-DE">Die öffentliche URL dieses Shops, an die Dropday Sendungsverfolgungsdaten sendet. Leer lassen, um die Shop-URL (APP_URL) zu verwenden.</helpText>
+        </input-field>
+
         <component name="sw-dropday-test-connection">
             <name>testConnection</name>
             <label>Test connection</label>
             <label lang="de-DE">Verbindung testen</label>
             <helpText>Test the connection to the Dropday API with the current configuration.</helpText>
             <helpText lang="de-DE">Testet die Verbindung zur Dropday API mit der aktuellen Konfiguration.</helpText>
+        </component>
+    </card>
+    <card>
+        <title>Track and trace</title>
+        <title lang="de-DE">Sendungsverfolgung</title>
+
+        <component name="sw-dropday-webhook">
+            <name>webhook</name>
+            <label>Track and trace webhook</label>
+            <label lang="de-DE">Webhook für die Sendungsverfolgung</label>
         </component>
     </card>
 </config>

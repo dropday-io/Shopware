@@ -32,6 +32,7 @@ Go to **Settings > System > Plugins > Dropday** and fill in:
 | Account ID | From your Dropday account settings. |
 | API key | From your Dropday account settings. |
 | API base URL | Defaults to `https://dropday.io/api/v1`. Only change this to point at a staging environment. |
+| Webhook base URL | The public URL of this shop, which Dropday sends track and trace to. Empty: the shop URL (`APP_URL`). |
 
 These settings can also be configured per sales channel, since Shopware's system config supports sales-channel-specific overrides.
 
@@ -77,6 +78,25 @@ On trigger, the order is mapped to the [Dropday "create order"](https://docs.dro
 | `test` | `true` whenever Live mode is disabled |
 
 After a successful call, the Dropday reference number returned by the API is stored on the order as a custom field (**Dropday > Dropday reference**, visible in the order detail's custom fields tab), so support staff can cross-reference orders without leaving Shopware.
+
+## Track and trace
+
+When a supplier ships its part of an order, Dropday sends the tracking code, tracking link, carrier and the products in that shipment to the shop:
+
+- The tracking code is added to the order delivery (**Track and trace codes**).
+- The delivery moves to **Shipped** once every product of the order is in a shipment, and to **Shipped (partially)** before that. These are Shopware's own delivery states, so the default flows "Shipment enters status shipped / partially shipped" send the customer the shipping notification, and any flows of your own run too.
+- An order split across suppliers gets a shipment per supplier. The order page shows them in a **Dropday shipments** card, with supplier, carrier, a tracking link and the number of items.
+- A repeated delivery changes nothing; a new tracking code for the same shipment replaces the old one. A cancelled delivery keeps its state.
+
+This uses a Dropday [webhook](https://docs.dropday.io/webhooks/docs/) for the `supplier_order.shipped` event, one per Dropday account (the default configuration's, plus any other account a sales channel is configured with). The plugin installs it in Dropday:
+
+- when the API key, account ID, API base URL or webhook base URL are saved;
+- with the **Install webhook** / **Reinstall webhook** button under **Track and trace** in the plugin configuration, which also shows whether it is installed. Reinstalling replaces the webhook with a new one, e.g. after rotating its secret in Dropday;
+- with `bin/console dropday:webhook:install` (`--recreate` to replace, `--status` to only show the status).
+
+Deactivating the plugin deletes the webhooks from Dropday.
+
+Dropday delivers to `{shop URL}/api/dropday/webhook/{account ID}`. The shop must be reachable from the internet at that URL; set **Webhook base URL** when `APP_URL` is not the public URL. Deliveries are authenticated by their HMAC-SHA256 signature (`X-Dropday-Signature`) with the webhook's secret, which Dropday returns only when the webhook is created and the plugin keeps in the system configuration. Shipments are matched to order lines by product ID, so orders from other sources in the same Dropday account are ignored.
 
 ## Error handling
 
@@ -153,6 +173,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs both suites for every Shopware 
   - **Administration**: A "Test connection" button in the plugin configuration (Settings > System > Plugins > Dropday)
   - **API endpoint**: `POST /api/_action/dropday/test-connection` (optional JSON body `{"salesChannelId": "..."}`; omit to test the default config)
 - The `DropdayApiClient::testConnection()` method can also be used programmatically.
+- `DropdayApiClient` also wraps the webhooks API: `listWebhooks()`, `createWebhook()`, `updateWebhook()`, `deleteWebhook()`.
 
 ## Releases
 

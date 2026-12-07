@@ -13,5 +13,24 @@
                 "description": "Diese Bestellung wird beim Ausführen dieses Flows zur Dropshipping-Abwicklung an Dropday übermittelt. Es ist keine weitere Konfiguration erforderlich."
             }
         }
+    },
+    "sw-dropday-webhook": {
+        "intro": "Dropday sendet die Sendungsverfolgung versendeter Bestellungen über einen Webhook an diesen Shop. Er wird installiert, wenn Sie Ihren API-Schlüssel und Ihre Konto-ID speichern.",
+        "loading": "Webhook wird geprüft …",
+        "noAccount": "Speichern Sie Ihren API-Schlüssel und Ihre Konto-ID, um den Webhook zu installieren.",
+        "installed": "Für Konto {account} installiert. Dropday sendet die Sendungsverfolgung an",
+        "notInstalled": "Für Konto {account} nicht installiert. Dropday kann noch keine Sendungsverfolgung an diesen Shop senden.",
+        "buttonInstall": "Webhook installieren",
+        "buttonReinstall": "Webhook neu installieren",
+        "hintReinstall": "Eine Neuinstallation ersetzt den Webhook in Dropday durch einen neuen, zum Beispiel nachdem Sie sein Secret in Dropday erneuert haben."
+    },
+    "sw-dropday-shipments": {
+        "cardTitle": "Dropday-Sendungen",
+        "columnSupplier": "Lieferant",
+        "columnCarrier": "Versanddienstleister",
+        "columnTracking": "Sendungsverfolgung",
+        "columnQuantity": "Artikel",
+        "columnShipped": "Versendet",
+        "trackingLink": "Sendung verfolgen"
     }
 }

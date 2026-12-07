@@ -2,7 +2,11 @@ import enGB from './snippet/en-GB.json';
 import deDE from './snippet/de-DE.json';
 import SwFlowDropdaySendOrderModal from './component/sw-flow-dropday-send-order-modal';
 import DropdayTestConnectionApiService from './service/dropday-test-connection.api.service';
+import DropdayWebhookApiService from './service/dropday-webhook.api.service';
 import './component/sw-dropday-test-connection';
+import './component/sw-dropday-webhook';
+import './component/sw-dropday-shipments-card';
+import './extension/sw-order-detail-details';
 
 Shopware.Locale.extend('en-GB', enGB);
 Shopware.Locale.extend('de-DE', deDE);
@@ -11,6 +15,12 @@ Shopware.Service().register('dropdayTestConnectionApiService', (container) => {
     const initContainer = Shopware.Application.getContainer('init');
 
     return new DropdayTestConnectionApiService(initContainer.httpClient, container.loginService);
+});
+
+Shopware.Service().register('dropdayWebhookApiService', (container) => {
+    const initContainer = Shopware.Application.getContainer('init');
+
+    return new DropdayWebhookApiService(initContainer.httpClient, container.loginService);
 });
 
 // Registered under the name Flow Builder derives from the action name:

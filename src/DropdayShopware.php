@@ -2,11 +2,14 @@
 
 namespace Dropday\Shopware;
 
+use Doctrine\DBAL\Connection;
+use Dropday\Shopware\Webhook\WebhookInstaller;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\EqualsFilter;
 use Shopware\Core\Framework\Plugin;
+use Shopware\Core\Framework\Plugin\Context\DeactivateContext;
 use Shopware\Core\Framework\Plugin\Context\InstallContext;
 use Shopware\Core\Framework\Plugin\Context\UninstallContext;
 use Shopware\Core\System\CustomField\CustomFieldTypes;
@@ -22,6 +25,21 @@ class DropdayShopware extends Plugin
         $this->createCustomFieldSet($installContext->getContext());
     }
 
+    /**
+     * Removes the Dropday webhooks this shop installed, so Dropday stops sending track and trace
+     * to it.
+     */
+    public function deactivate(DeactivateContext $deactivateContext): void
+    {
+        try {
+            $this->container->get(WebhookInstaller::class)->uninstallAll();
+        } catch (\Throwable) {
+            // Never block deactivating the plugin.
+        }
+
+        parent::deactivate($deactivateContext);
+    }
+
     public function uninstall(UninstallContext $uninstallContext): void
     {
         parent::uninstall($uninstallContext);
@@ -31,6 +49,11 @@ class DropdayShopware extends Plugin
         }
 
         $this->removeCustomFieldSet($uninstallContext->getContext());
+
+        /** @var Connection $connection */
+        $connection = $this->container->get(Connection::class);
+        $connection->executeStatement('DROP TABLE IF EXISTS `dropday_shipment`');
+        $connection->executeStatement("DELETE FROM `system_config` WHERE `configuration_key` IN ('DropdayShopware.webhooks', 'DropdayShopware.webhookErrors')");
     }
 
     private function createCustomFieldSet(Context $context): void

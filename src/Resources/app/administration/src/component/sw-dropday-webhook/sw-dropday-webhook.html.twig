@@ -1,0 +1,74 @@
+{% block sw_dropday_webhook %}
+<div class="sw-dropday-webhook">
+    <p class="sw-dropday-webhook__intro">
+        {{ $tc('sw-dropday-webhook.intro') }}
+    </p>
+
+    <p
+        v-if="isLoading"
+        class="sw-dropday-webhook__loading"
+    >
+        {{ $tc('sw-dropday-webhook.loading') }}
+    </p>
+
+    <p
+        v-else-if="accounts.length === 0 && !loadError"
+        class="sw-dropday-webhook__no-account"
+    >
+        {{ $tc('sw-dropday-webhook.noAccount') }}
+    </p>
+
+    <ul
+        v-else
+        class="sw-dropday-webhook__accounts"
+    >
+        <li
+            v-for="account in accounts"
+            :key="account.accountId"
+            :class="['sw-dropday-webhook__account', account.installed ? 'is--installed' : 'is--missing']"
+        >
+            <sw-icon
+                :name="account.installed ? 'regular-check-circle' : 'regular-exclamation-circle'"
+                size="16px"
+            />
+            <span v-if="account.installed">
+                {{ $t('sw-dropday-webhook.installed', { account: account.accountId }) }}
+                <code>{{ account.url }}</code>
+            </span>
+            <span v-else>
+                {{ $t('sw-dropday-webhook.notInstalled', { account: account.accountId }) }}
+                <span
+                    v-if="account.error"
+                    class="sw-dropday-webhook__error"
+                >
+                    {{ account.error }}
+                </span>
+            </span>
+        </li>
+    </ul>
+
+    <p
+        v-if="loadError"
+        class="sw-dropday-webhook__error"
+    >
+        {{ loadError }}
+    </p>
+
+    <sw-button
+        class="sw-dropday-webhook__install"
+        size="small"
+        :is-loading="isInstalling"
+        :disabled="isInstalling || isLoading || accounts.length === 0"
+        @click="onInstall"
+    >
+        {{ buttonLabel }}
+    </sw-button>
+
+    <p
+        v-if="anyInstalled"
+        class="sw-dropday-webhook__hint"
+    >
+        {{ $tc('sw-dropday-webhook.hintReinstall') }}
+    </p>
+</div>
+{% endblock %}

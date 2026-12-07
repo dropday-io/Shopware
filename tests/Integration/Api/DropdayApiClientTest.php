@@ -124,6 +124,39 @@ class DropdayApiClientTest extends DropdayTestCase
         $this->client->createOrder(['external_id' => '10001']);
     }
 
+    public function testWebhookEndpoints(): void
+    {
+        $this->configureDropday();
+        $this->http->queue(200, ['data' => [['id' => 3, 'url' => 'https://shop.test/hook']]]);
+        $this->http->queue(201, ['data' => ['id' => 4, 'secret' => 'whsec_new']]);
+        $this->http->queue(200, ['data' => ['id' => 4]]);
+        $this->http->queue(200, ['message' => 'Webhook deleted']);
+        $this->http->queue(404, ['message' => 'Webhook not found']);
+
+        static::assertSame([['id' => 3, 'url' => 'https://shop.test/hook']], $this->client->listWebhooks());
+        static::assertSame(['id' => 4, 'secret' => 'whsec_new'], $this->client->createWebhook(['name' => 'Shopware', 'url' => 'https://shop.test/hook', 'events' => ['supplier_order.shipped']]));
+        $this->client->updateWebhook(4, ['events' => ['supplier_order.shipped']]);
+        $this->client->deleteWebhook(4);
+        $this->client->deleteWebhook(4); // 404: already gone
+
+        static::assertSame(
+            ['GET /webhooks', 'POST /webhooks', 'PATCH /webhooks/4', 'DELETE /webhooks/4', 'DELETE /webhooks/4'],
+            array_map(static fn (array $request) => $request['method'] . ' ' . $request['path'], $this->http->requests)
+        );
+        static::assertSame(['supplier_order.shipped'], $this->http->requests[1]['body']['events']);
+    }
+
+    public function testDeletingAWebhookFailsOnOtherErrors(): void
+    {
+        $this->configureDropday();
+        $this->http->queue(403, ['message' => 'Forbidden']);
+
+        $this->expectException(DropdayApiException::class);
+        $this->expectExceptionCode(403);
+
+        $this->client->deleteWebhook(4);
+    }
+
     public function testTestConnectionReportsSuccessAndFailure(): void
     {
         $this->configureDropday();

@@ -51,7 +51,37 @@ class OrderPayloadMapper
             'products' => $this->mapProducts($order, $context),
         ];
 
+        $custom = $this->orderCustomData($order);
+        if ($custom !== []) {
+            $payload['custom'] = $custom;
+        }
+
         return $payload;
+    }
+
+    /**
+     * The order custom fields chosen in the plugin configuration ("Order custom fields"), as
+     * Dropday's order-level `custom` data.
+     * Only scalar values are sent; booleans as 0/1; empty values are left out.
+     *
+     * @return array<string, string|int|float>
+     */
+    private function orderCustomData(OrderEntity $order): array
+    {
+        $keys = $this->configuredKeys('orderCustomFields', $order->getSalesChannelId());
+        $customFields = $order->getCustomFields() ?? [];
+
+        $custom = [];
+        foreach ($keys as $key) {
+            $value = $customFields[$key] ?? null;
+            if (\is_bool($value)) {
+                $custom[$key] = (int) $value;
+            } elseif (\is_scalar($value) && $value !== '') {
+                $custom[$key] = $value;
+            }
+        }
+
+        return $custom;
     }
 
     /**

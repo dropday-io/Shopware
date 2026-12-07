@@ -53,6 +53,16 @@
         <title lang="de-DE">An Dropday gesendete Daten</title>
 
         <input-field type="text">
+            <name>orderCustomFields</name>
+            <label>Order custom fields</label>
+            <label lang="de-DE">Zusatzfelder der Bestellung</label>
+            <placeholder>gift_message, delivery_floor</placeholder>
+            <placeholder lang="de-DE">gift_message, delivery_floor</placeholder>
+            <helpText>Comma-separated technical names of order custom fields (e.g. extra checkout fields) to send to Dropday as custom order data. Empty values are left out.</helpText>
+            <helpText lang="de-DE">Kommagetrennte technische Namen von Zusatzfeldern der Bestellung (z. B. zusätzliche Checkout-Felder), die als benutzerdefinierte Bestelldaten an Dropday gesendet werden. Leere Werte werden ausgelassen.</helpText>
+        </input-field>
+
+        <input-field type="text">
             <name>productCustomFields</name>
             <label>Product custom fields</label>
             <label lang="de-DE">Zusatzfelder des Produkts</label>

@@ -16,6 +16,7 @@
 - New setting "Supplier custom field": the product custom field sent as the order line's `supplier` (Shopware has no supplier of its own).
 - Fix: variants now send the data they inherit from their parent product (brand, category, EAN, image, purchase price) instead of leaving it out.
 - Fix: a line whose product was deleted keeps the product id as `external_id` instead of switching to the line item id.
+- New setting "Order custom fields": order custom fields (e.g. extra checkout fields) to send as the order's `custom` data. Can differ per sales channel.
 - Development: PHPUnit integration tests and an end-to-end smoke test (checkout -> Flow Builder -> fake Dropday API), run in the Shopware 6.5, 6.6 and 6.7 containers with `make test` and in GitHub Actions.
 - Development: the container health check now requests the storefront domain (`http://localhost`), so the 6.5 and 6.7 containers report healthy.
 

@@ -329,6 +329,49 @@ class OrderPayloadMapperTest extends DropdayTestCase
         static::assertArrayNotHasKey('custom', $line);
     }
 
+    public function testChosenOrderCustomFieldsAreSentAsCustomOrderData(): void
+    {
+        $this->setDropdayConfig(['orderCustomFields' => ' gift_message, floor,express ,empty, list, unknown, gift_message']);
+        $orderId = $this->createDropdayOrder([['productId' => $this->createDropdayProduct()]], [
+            'customFields' => [
+                'gift_message' => 'Happy birthday!',
+                'floor' => 3,
+                'express' => true,
+                'empty' => '',
+                'list' => ['a', 'b'],
+                'not_chosen' => 'secret',
+            ],
+        ]);
+
+        $payload = $this->mapper()->map($this->loadOrderForDropday($orderId), Context::createDefaultContext());
+
+        static::assertSame(['gift_message' => 'Happy birthday!', 'floor' => 3, 'express' => 1], $payload['custom']);
+    }
+
+    public function testNoCustomOrderDataWithoutConfiguredFields(): void
+    {
+        $orderId = $this->createDropdayOrder([['productId' => $this->createDropdayProduct()]], [
+            'customFields' => ['gift_message' => 'Happy birthday!'],
+        ]);
+
+        $payload = $this->mapper()->map($this->loadOrderForDropday($orderId), Context::createDefaultContext());
+
+        static::assertArrayNotHasKey('custom', $payload);
+    }
+
+    public function testOrderCustomFieldsCanBeChosenPerSalesChannel(): void
+    {
+        $this->setDropdayConfig(['orderCustomFields' => 'gift_message']);
+        $this->setDropdayConfig(['orderCustomFields' => 'floor'], $this->dropdaySalesChannelId());
+        $orderId = $this->createDropdayOrder([['productId' => $this->createDropdayProduct()]], [
+            'customFields' => ['gift_message' => 'Hi', 'floor' => 2],
+        ]);
+
+        $payload = $this->mapper()->map($this->loadOrderForDropday($orderId), Context::createDefaultContext());
+
+        static::assertSame(['floor' => 2], $payload['custom']);
+    }
+
     private function mapper(): OrderPayloadMapper
     {
         return static::getContainer()->get(OrderPayloadMapper::class);

@@ -108,11 +108,43 @@ class OrderPayloadMapperTest extends DropdayTestCase
         $payload = $this->mapper()->map($this->loadOrderForDropday($orderId), Context::createDefaultContext());
 
         $line = $payload['products'][0];
-        // Without the product the line item id is used as external_id.
-        static::assertNotSame($productId, $line['external_id']);
+        // The product id is still the product that was bought.
+        static::assertSame($productId, $line['external_id']);
         static::assertSame('Discontinued lamp', $line['name']);
         static::assertSame('DD-GONE', $line['reference']);
         static::assertArrayNotHasKey('brand', $line);
+    }
+
+    public function testVariantInheritsProductDataFromItsParent(): void
+    {
+        $parentId = $this->createDropdayProduct([
+            'productNumber' => 'DD-PARENT',
+            'ean' => '8712345678913',
+            'manufacturer' => ['name' => 'Parent brand'],
+            'categories' => [['name' => 'Parent category']],
+        ]);
+        $variantId = $this->createDropdayProduct([
+            'parentId' => $parentId,
+            'productNumber' => 'DD-PARENT.1',
+            'name' => null,
+            'price' => null,
+            'tax' => null,
+            'ean' => null,
+            'manufacturer' => null,
+            'categories' => null,
+            'purchasePrices' => null,
+            'stock' => 3,
+        ]);
+        $orderId = $this->createDropdayOrder([['productId' => $variantId, 'payload' => ['productNumber' => 'DD-PARENT.1']]]);
+
+        $line = $this->mapper()->map($this->loadOrderForDropday($orderId), Context::createDefaultContext())['products'][0];
+
+        static::assertSame($variantId, $line['external_id']);
+        static::assertSame('DD-PARENT.1', $line['reference']);
+        static::assertSame('8712345678913', $line['ean13']);
+        static::assertSame('Parent brand', $line['brand']);
+        static::assertSame('Parent category', $line['category']);
+        static::assertSame(12.1, $line['purchase_price']);
     }
 
     private function mapper(): OrderPayloadMapper

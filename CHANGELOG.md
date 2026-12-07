@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fix: variants now send the data they inherit from their parent product (brand, category, EAN, image, purchase price) instead of leaving it out.
+- Fix: a line whose product was deleted keeps the product id as `external_id` instead of switching to the line item id.
 - Development: PHPUnit integration tests and an end-to-end smoke test (checkout -> Flow Builder -> fake Dropday API), run in the Shopware 6.5, 6.6 and 6.7 containers with `make test` and in GitHub Actions.
 - Development: the container health check now requests the storefront domain (`http://localhost`), so the 6.5 and 6.7 containers report healthy.
 

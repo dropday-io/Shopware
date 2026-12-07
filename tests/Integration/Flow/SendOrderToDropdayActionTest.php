@@ -2,20 +2,21 @@
 
 namespace Dropday\Shopware\Tests\Integration\Flow;
 
-use Dropday\Shopware\Tests\Integration\DropdayTestCase;
-use Dropday\Shopware\Api\DropdayApiClient;
 use Dropday\Shopware\Flow\SendOrderToDropdayAction;
-use Dropday\Shopware\Service\OrderPayloadMapper;
+use Dropday\Shopware\OrderSync\OrderSyncStatus;
+use Dropday\Shopware\Tests\Integration\DropdayTestCase;
 use Dropday\Shopware\Tests\Integration\Fixture\DropdayHttpRecorder;
+use Dropday\Shopware\Tests\Integration\Fixture\OrderSyncFixtureTrait;
 use Dropday\Shopware\Tests\Integration\Fixture\RecordingLogger;
 use Shopware\Core\Content\Flow\Dispatching\StorableFlow;
 use Shopware\Core\Framework\Context;
+use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
 use Shopware\Core\Framework\Event\OrderAware;
 use Shopware\Core\Framework\Uuid\Uuid;
-use Shopware\Core\System\SystemConfig\SystemConfigService;
 
 class SendOrderToDropdayActionTest extends DropdayTestCase
 {
+    use OrderSyncFixtureTrait;
 
     private DropdayHttpRecorder $http;
 
@@ -47,6 +48,7 @@ class SendOrderToDropdayActionTest extends DropdayTestCase
         static::assertTrue($orders[0]['body']['test']);
 
         static::assertSame('1000', $this->customFields($orderId)['dropday_reference'] ?? null);
+        static::assertSame(OrderSyncStatus::SENT, $this->syncRow($orderId)['status'] ?? null);
         static::assertTrue($this->logger->hasMessageContaining('sent to Dropday', 'info'));
     }
 
@@ -58,6 +60,7 @@ class SendOrderToDropdayActionTest extends DropdayTestCase
         $this->action()->handleFlow($this->flowFor($orderId));
 
         static::assertArrayNotHasKey('dropday_reference', $this->customFields($orderId));
+        static::assertSame(OrderSyncStatus::FAILED, $this->syncRow($orderId)['status'] ?? null);
         static::assertTrue($this->logger->hasMessageContaining('Failed to send order FLOW-2', 'error'));
     }
 
@@ -72,11 +75,68 @@ class SendOrderToDropdayActionTest extends DropdayTestCase
         static::assertSame([], $this->logger->messages('error'));
     }
 
+    public function testSentOrderIsNotSentAgainWhenAnotherFlowFires(): void
+    {
+        $orderId = $this->createDropdayOrder([['productId' => $this->createDropdayProduct()]]);
+
+        $this->action()->handleFlow($this->flowFor($orderId));
+        $this->action()->handleFlow($this->flowFor($orderId));
+
+        static::assertCount(1, $this->http->requestsTo('POST', '/orders'));
+        static::assertTrue($this->logger->hasMessageContaining('already handled by Dropday', 'info'));
+    }
+
+    public function testFailedOrderIsNotSentAgainWhenAnotherFlowFires(): void
+    {
+        $orderId = $this->createDropdayOrder([['productId' => $this->createDropdayProduct()]]);
+        $this->http->queue(422, ['message' => 'Errors', 'errors' => ['shipping_address.city' => ['Required']]]);
+
+        $this->action()->handleFlow($this->flowFor($orderId));
+        $this->action()->handleFlow($this->flowFor($orderId));
+
+        static::assertCount(1, $this->http->requestsTo('POST', '/orders'));
+        static::assertSame(OrderSyncStatus::FAILED, $this->syncRow($orderId)['status'] ?? null);
+    }
+
+    public function testUnreachableDropdayQueuesTheOrderForARetry(): void
+    {
+        $orderId = $this->createDropdayOrder([['productId' => $this->createDropdayProduct()]]);
+        $this->http->queueTransportError();
+
+        $this->action()->handleFlow($this->flowFor($orderId));
+        // A second trigger while the order waits for its retry doesn't send it early.
+        $this->action()->handleFlow($this->flowFor($orderId));
+
+        static::assertCount(1, $this->http->requestsTo('POST', '/orders'));
+        static::assertSame(OrderSyncStatus::PENDING, $this->syncRow($orderId)['status'] ?? null);
+        static::assertSame(1, (int) ($this->syncRow($orderId)['attempts'] ?? 0));
+    }
+
+    public function testSuccessfulSendAlsoRetriesOlderPendingOrders(): void
+    {
+        $sync = $this->createOrderSyncService($this->http, $this->logger);
+        $older = $this->createDropdayOrder([['productId' => $this->createDropdayProduct()]], ['orderNumber' => 'FLOW-OLDER']);
+        $sync->enqueue($older);
+        $this->updateSyncRow($older, ['created_at' => $this->utc('-1 hour')]);
+
+        $orderId = $this->createDropdayOrder([['productId' => $this->createDropdayProduct()]], ['orderNumber' => 'FLOW-NEW']);
+        $this->action()->handleFlow($this->flowFor($orderId));
+
+        static::assertSame(
+            ['FLOW-NEW', 'FLOW-OLDER'],
+            array_map(static fn (array $request) => $request['body']['external_id'], $this->http->requestsTo('POST', '/orders'))
+        );
+        static::assertSame(OrderSyncStatus::SENT, $this->syncRow($older)['status'] ?? null);
+    }
+
     public function testUnknownOrderIsSkipped(): void
     {
-        $this->action()->handleFlow($this->flowFor(Uuid::randomHex()));
+        $orderId = Uuid::randomHex();
+
+        $this->action()->handleFlow($this->flowFor($orderId));
 
         static::assertSame([], $this->http->requests);
+        static::assertNull($this->syncRow($orderId), 'No queue row for an order that does not exist.');
         static::assertTrue($this->logger->hasMessageContaining('could not be loaded', 'warning'));
     }
 
@@ -89,14 +149,7 @@ class SendOrderToDropdayActionTest extends DropdayTestCase
 
     private function action(): SendOrderToDropdayAction
     {
-        $container = static::getContainer();
-
-        return new SendOrderToDropdayAction(
-            $container->get(OrderPayloadMapper::class),
-            new DropdayApiClient($this->http->client(), $container->get(SystemConfigService::class), $this->logger),
-            $container->get('order.repository'),
-            $this->logger,
-        );
+        return new SendOrderToDropdayAction($this->createOrderSyncService($this->http, $this->logger), $this->logger);
     }
 
     private function flowFor(string $orderId): StorableFlow
@@ -110,7 +163,7 @@ class SendOrderToDropdayActionTest extends DropdayTestCase
     private function customFields(string $orderId): array
     {
         $order = static::getContainer()->get('order.repository')
-            ->search(new \Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria([$orderId]), Context::createDefaultContext())
+            ->search(new Criteria([$orderId]), Context::createDefaultContext())
             ->first();
 
         return $order?->getCustomFields() ?? [];

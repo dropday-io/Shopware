@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Retry queue for orders Dropday can't receive right now: every order gets a `dropday_order_sync` row (pending, sending, sent, failed) with attempts, last HTTP code, last error and reference. Network errors, 408, 429 and 5xx are retried by the scheduled task `dropday.retry_pending_orders` with back-off (5 minutes up to 6 hours, at most 25 attempts); other errors fail for good.
+- A sent or failed order is never sent again by a flow, so several flows can carry the "Send order to Dropday" action.
+- Requests to the Dropday API time out after 15 seconds.
 - An order Dropday already has (HTTP 409, or a 422 on a duplicate `external_id`) is treated as sent instead of logged as an error.
 - `DropdayApiClient::sendOrder()` returns a `DropdayResponse` (status, body or transport error) without throwing, for callers that decide what to retry.
 - Development: PHPUnit integration tests and an end-to-end smoke test (checkout -> Flow Builder -> fake Dropday API), run in the Shopware 6.5, 6.6 and 6.7 containers with `make test` and in GitHub Actions.

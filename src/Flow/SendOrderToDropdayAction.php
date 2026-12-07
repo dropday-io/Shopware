@@ -2,16 +2,11 @@
 
 namespace Dropday\Shopware\Flow;
 
-use Dropday\Shopware\Api\DropdayApiClient;
-use Dropday\Shopware\Api\DropdayApiException;
-use Dropday\Shopware\Service\OrderPayloadMapper;
+use Dropday\Shopware\OrderSync\OrderSyncService;
+use Dropday\Shopware\OrderSync\OrderSyncStatus;
 use Psr\Log\LoggerInterface;
-use Shopware\Core\Checkout\Order\OrderEntity;
 use Shopware\Core\Content\Flow\Dispatching\Action\FlowAction;
 use Shopware\Core\Content\Flow\Dispatching\StorableFlow;
-use Shopware\Core\Framework\Context;
-use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
-use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
 use Shopware\Core\Framework\Event\OrderAware;
 
 /**
@@ -21,13 +16,15 @@ use Shopware\Core\Framework\Event\OrderAware;
  * attach this action to any Flow Builder flow (e.g. "Order state changed to Done", "Order
  * transaction state changed to Paid", with optional conditions) via Settings > Shop > Flow
  * Builder.
+ *
+ * The order goes through the retry queue (OrderSyncService): an order that was already sent,
+ * or that failed for good, is not sent again when another flow fires for it. When Dropday is
+ * reachable, a few older orders that wait for a retry are sent right after it.
  */
 class SendOrderToDropdayAction extends FlowAction
 {
     public function __construct(
-        private readonly OrderPayloadMapper $payloadMapper,
-        private readonly DropdayApiClient $apiClient,
-        private readonly EntityRepository $orderRepository,
+        private readonly OrderSyncService $orderSync,
         private readonly LoggerInterface $logger,
     ) {
     }
@@ -48,58 +45,25 @@ class SendOrderToDropdayAction extends FlowAction
             return;
         }
 
-        $orderId = $flow->getData(OrderAware::ORDER_ID);
+        $orderId = (string) $flow->getData(OrderAware::ORDER_ID);
         $context = $flow->getContext();
 
-        $order = $this->loadOrder($orderId, $context);
-        if ($order === null) {
+        if ($this->orderSync->isFinalized($orderId)) {
+            $this->logger->info(sprintf('[dropday] Order %s was already handled by Dropday, not sending it again.', $orderId));
+
+            return;
+        }
+
+        if (!$this->orderSync->enqueue($orderId)) {
             $this->logger->warning(sprintf('[dropday] Order %s could not be loaded, skipping.', $orderId));
 
             return;
         }
 
-        try {
-            $payload = $this->payloadMapper->map($order, $context);
-            $result = $this->apiClient->createOrder($payload, $order->getSalesChannelId());
+        $outcome = $this->orderSync->process($orderId, $context);
 
-            $this->logger->info(sprintf(
-                '[dropday] Order %s sent to Dropday: %s',
-                $order->getOrderNumber(),
-                $result['message'] ?? 'ok'
-            ));
-
-            if (isset($result['reference'])) {
-                $this->storeReference($order, (string) $result['reference'], $context);
-            }
-        } catch (DropdayApiException $exception) {
-            $this->logger->error(sprintf(
-                '[dropday] Failed to send order %s to Dropday: %s',
-                $order->getOrderNumber(),
-                $exception->getMessage()
-            ));
+        if ($outcome === OrderSyncStatus::SENT) {
+            $this->orderSync->processPending(OrderSyncService::BATCH_SIZE, $context, $orderId);
         }
-    }
-
-    private function loadOrder(string $orderId, Context $context): ?OrderEntity
-    {
-        $criteria = new Criteria([$orderId]);
-        $criteria->addAssociation('lineItems');
-        $criteria->addAssociation('orderCustomer');
-        $criteria->addAssociation('salesChannel');
-        $criteria->addAssociation('deliveries.shippingMethod');
-        $criteria->addAssociation('deliveries.shippingOrderAddress.country');
-        $criteria->addAssociation('deliveries.shippingOrderAddress.countryState');
-
-        return $this->orderRepository->search($criteria, $context)->getEntities()->first();
-    }
-
-    private function storeReference(OrderEntity $order, string $reference, Context $context): void
-    {
-        $this->orderRepository->update([[
-            'id' => $order->getId(),
-            'customFields' => array_merge($order->getCustomFields() ?? [], [
-                'dropday_reference' => $reference,
-            ]),
-        ]], $context);
     }
 }

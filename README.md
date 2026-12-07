@@ -78,11 +78,28 @@ On trigger, the order is mapped to the [Dropday "create order"](https://docs.dro
 
 After a successful call, the Dropday reference number returned by the API is stored on the order as a custom field (**Dropday > Dropday reference**, visible in the order detail's custom fields tab), so support staff can cross-reference orders without leaving Shopware.
 
-## Error handling
+## Error handling and retries
 
-Failures are logged (Dropday validation errors, transport errors, missing credentials) via Shopware's default logger and do not interrupt the rest of the flow sequence, so a failure never blocks the checkout or the order process.
+Every order the flow action handles gets a row in the `dropday_order_sync` table (entity `dropday_order_sync`, also readable through the Admin API):
 
-An order Dropday already has is not a failure: a `409 Conflict`, or a `422` whose only error is a duplicate `external_id` (how [Dropday documents duplicates](https://docs.dropday.io/orders/docs/create/)), counts as sent. The reference is stored when Dropday returns one.
+| Status | Meaning |
+|---|---|
+| `pending` | Waiting to be sent: new, or waiting for a retry after a temporary failure. |
+| `sending` | Being sent right now. The claim expires after 2 minutes, so an order abandoned mid-send is picked up again. |
+| `sent` | Dropday has the order. The reference is kept in the row and in the order's **Dropday reference** custom field. |
+| `failed` | Dropday refused the order (e.g. a validation error) or it could not be built. The error is kept in `last_error`. |
+
+How Dropday's answer is handled:
+
+- **2xx**, or an order Dropday already has (`409`, or a `422` whose only error is a duplicate `external_id`, which is how [Dropday documents duplicates](https://docs.dropday.io/orders/docs/create/)): **sent**.
+- **Network error, `408`, `429`, `5xx`**: stays **pending**. The next attempt waits 5 minutes, doubling up to 6 hours; after 25 attempts the order is marked **failed**.
+- **Any other answer** (e.g. `401`, `422` validation errors): **failed**.
+
+Pending orders are sent by the scheduled task `dropday.retry_pending_orders` (every 5 minutes, oldest first, stopping at the first temporary failure), and right after any order is sent successfully. Make sure scheduled tasks run, e.g. with `bin/console scheduled-task:run` and `bin/console messenger:consume`, as [Shopware recommends](https://developer.shopware.com/docs/guides/hosting/infrastructure/message-queue.html).
+
+A flow never sends an order again once it is sent or failed, so several flows (e.g. "order placed" and "payment paid") can carry the action without duplicates. Failures are also logged via Shopware's logger and never interrupt the rest of the flow or the checkout.
+
+Requests to Dropday time out after 15 seconds (30 seconds in total).
 
 ## API client
 

@@ -4,5 +4,10 @@
     :order-id="orderId"
 />
 
+<sw-dropday-shipments-card
+    v-if="orderId"
+    :order-id="orderId"
+/>
+
 {% parent %}
 {% endblock %}

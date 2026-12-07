@@ -3,11 +3,11 @@
   "entryPoints": {
     "dropday-shopware": {
       "css": [
-        "/bundles/dropdayshopware/administration/assets/dropday-shopware-TkGahcyJ.css"
+        "/bundles/dropdayshopware/administration/assets/dropday-shopware-DgQQRLFN.css"
       ],
       "dynamic": [],
       "js": [
-        "/bundles/dropdayshopware/administration/assets/dropday-shopware-D-iKms3K.js"
+        "/bundles/dropdayshopware/administration/assets/dropday-shopware-BAauJJvk.js"
       ],
       "legacy": false,
       "preload": []

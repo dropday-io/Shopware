@@ -305,6 +305,38 @@ final class DropdayE2E
         return $this->http($method, $url, $rawBody, $headers);
     }
 
+    /**
+     * Retries the check until it returns something other than null/false, for up to $seconds.
+     */
+    public function waitFor(callable $check, int $seconds = 10): mixed
+    {
+        $deadline = microtime(true) + $seconds;
+        do {
+            $result = $check();
+            if ($result !== null && $result !== false) {
+                return $result;
+            }
+            usleep(250_000);
+        } while (microtime(true) < $deadline);
+
+        return $result;
+    }
+
+    /**
+     * Mails the shop sent to this address (dockware's MailCatcher on port 1080).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function mailsTo(string $email): array
+    {
+        $messages = json_decode((string) @file_get_contents('http://127.0.0.1:1080/messages'), true);
+
+        return array_values(array_filter(
+            \is_array($messages) ? $messages : [],
+            static fn (array $message) => \in_array('<' . $email . '>', $message['recipients'] ?? [], true)
+        ));
+    }
+
     public function assertTrue(bool $condition, string $message): void
     {
         if (!$condition) {
@@ -365,6 +397,9 @@ final class DropdayE2E
                 foreach (array_keys(\is_array($current) ? $current : []) as $key) {
                     $restore[$key] = null;
                 }
+                // Webhooks the plugin registered with the fake API are gone with it.
+                $restore['DropdayShopware.webhooks'] = null;
+                $restore['DropdayShopware.webhookErrors'] = null;
                 $this->admin('POST', '/api/_action/system-config', array_merge($restore, $this->originalConfig), false);
             }
         } catch (\Throwable $exception) {

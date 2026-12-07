@@ -17,6 +17,8 @@
 - Fix: variants now send the data they inherit from their parent product (brand, category, EAN, image, purchase price) instead of leaving it out.
 - Fix: a line whose product was deleted keeps the product id as `external_id` instead of switching to the line item id.
 - New setting "Order custom fields": order custom fields (e.g. extra checkout fields) to send as the order's `custom` data. Can differ per sales channel.
+- Track and trace: a Dropday webhook for `supplier_order.shipped` (installed when the credentials are saved, with an Install/Reinstall button in the plugin configuration, or `bin/console dropday:webhook:install`; deleted on deactivation) delivers shipments to `/api/dropday/webhook/{accountId}`, verified by their HMAC-SHA256 signature. Each shipment adds its tracking code to the order delivery and moves it to "Shipped (partially)" or "Shipped", which sends the customer Shopware's shipping notification. Shipments are listed on the order page.
+- New setting "Webhook base URL" for shops whose public URL is not `APP_URL`.
 - Development: PHPUnit integration tests and an end-to-end smoke test (checkout -> Flow Builder -> fake Dropday API), run in the Shopware 6.5, 6.6 and 6.7 containers with `make test` and in GitHub Actions.
 - Development: the container health check now requests the storefront domain (`http://localhost`), so the 6.5 and 6.7 containers report healthy.
 

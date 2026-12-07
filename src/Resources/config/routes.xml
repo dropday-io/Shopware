@@ -40,4 +40,59 @@
         </default>
     </route>
 
+    <route id="api.dropday.webhook.receive" path="/api/dropday/webhook/{accountId}" methods="POST">
+        <default key="_controller">Dropday\Shopware\Controller\WebhookController::receive</default>
+        <default key="_routeScope">
+            <list>
+                <string>api</string>
+            </list>
+        </default>
+        <!-- Called by Dropday: authenticated by the delivery's signature, not by an Admin API login. -->
+        <default key="auth_required">
+            <bool>false</bool>
+        </default>
+    </route>
+
+    <route id="api.action.dropday.webhook.status" path="/api/_action/dropday/webhook/status" methods="GET">
+        <default key="_controller">Dropday\Shopware\Controller\WebhookAdminController::status</default>
+        <default key="_routeScope">
+            <list>
+                <string>api</string>
+            </list>
+        </default>
+        <default key="_acl">
+            <list>
+                <string>system_config:read</string>
+            </list>
+        </default>
+    </route>
+
+    <route id="api.action.dropday.webhook.install" path="/api/_action/dropday/webhook/install" methods="POST">
+        <default key="_controller">Dropday\Shopware\Controller\WebhookAdminController::install</default>
+        <default key="_routeScope">
+            <list>
+                <string>api</string>
+            </list>
+        </default>
+        <default key="_acl">
+            <list>
+                <string>system_config:update</string>
+            </list>
+        </default>
+    </route>
+
+    <route id="api.action.dropday.order.shipments" path="/api/_action/dropday/order/{orderId}/shipments" methods="GET">
+        <default key="_controller">Dropday\Shopware\Controller\WebhookAdminController::shipments</default>
+        <default key="_routeScope">
+            <list>
+                <string>api</string>
+            </list>
+        </default>
+        <default key="_acl">
+            <list>
+                <string>order:read</string>
+            </list>
+        </default>
+    </route>
+
 </routes>

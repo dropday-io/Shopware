@@ -40,6 +40,16 @@
             <defaultValue>https://dropday.io/api/v1</defaultValue>
         </input-field>
 
+        <input-field type="text">
+            <name>webhookBaseUrl</name>
+            <label>Webhook base URL</label>
+            <label lang="de-DE">Basis-URL für den Webhook</label>
+            <placeholder>https://www.example.com</placeholder>
+            <placeholder lang="de-DE">https://www.example.com</placeholder>
+            <helpText>The public URL of this shop, which Dropday sends track and trace to. Leave empty to use the shop URL (APP_URL).</helpText>
+            <helpText lang="de-DE">Die öffentliche URL dieses Shops, an die Dropday Sendungsverfolgungsdaten sendet. Leer lassen, um die Shop-URL (APP_URL) zu verwenden.</helpText>
+        </input-field>
+
         <component name="sw-dropday-test-connection">
             <name>testConnection</name>
             <label>Test connection</label>
@@ -81,5 +91,16 @@
             <helpText>Technical name of the product custom field that holds the product's supplier, sent as the order line's supplier. Shopware has no supplier of its own.</helpText>
             <helpText lang="de-DE">Technischer Name des Zusatzfelds des Produkts, das den Lieferanten enthält; wird als Lieferant der Bestellposition gesendet. Shopware hat keinen eigenen Lieferanten.</helpText>
         </input-field>
+    </card>
+
+    <card>
+        <title>Track and trace</title>
+        <title lang="de-DE">Sendungsverfolgung</title>
+
+        <component name="sw-dropday-webhook">
+            <name>webhook</name>
+            <label>Track and trace webhook</label>
+            <label lang="de-DE">Webhook für die Sendungsverfolgung</label>
+        </component>
     </card>
 </config>

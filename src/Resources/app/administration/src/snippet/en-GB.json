@@ -38,5 +38,24 @@
         "notificationRetry": "Dropday could not be reached. The order will be sent again automatically.",
         "notificationBusy": "The order is being sent right now. Try again in a moment.",
         "notificationFailed": "Dropday did not accept the order. See the last error."
+    },
+    "sw-dropday-webhook": {
+        "intro": "Dropday sends track and trace of shipped orders to this shop through a webhook. It is installed when you save your API key and account ID.",
+        "loading": "Checking the webhook…",
+        "noAccount": "Save your API key and account ID to install the webhook.",
+        "installed": "Installed for account {account}. Dropday sends track and trace to",
+        "notInstalled": "Not installed for account {account}. Dropday can't send track and trace to this shop yet.",
+        "buttonInstall": "Install webhook",
+        "buttonReinstall": "Reinstall webhook",
+        "hintReinstall": "Reinstalling replaces the webhook in Dropday with a new one, for example after rotating its secret in Dropday."
+    },
+    "sw-dropday-shipments": {
+        "cardTitle": "Dropday shipments",
+        "columnSupplier": "Supplier",
+        "columnCarrier": "Carrier",
+        "columnTracking": "Tracking",
+        "columnQuantity": "Items",
+        "columnShipped": "Shipped",
+        "trackingLink": "Track shipment"
     }
 }

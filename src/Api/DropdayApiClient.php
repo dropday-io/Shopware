@@ -127,6 +127,67 @@ class DropdayApiClient
         }
     }
 
+    /**
+     * The account's webhooks (https://docs.dropday.io/webhooks/docs/list/). Secrets are never
+     * included.
+     *
+     * @throws DropdayApiException
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function listWebhooks(?string $salesChannelId = null): array
+    {
+        $result = $this->request('GET', '/webhooks', $salesChannelId);
+
+        return array_values(array_filter((array) ($result['data'] ?? []), 'is_array'));
+    }
+
+    /**
+     * Creates a webhook. The answer is the only time Dropday returns its secret.
+     *
+     * @param array{name: string, url: string, events: list<string>, description?: string, active?: bool} $data
+     *
+     * @throws DropdayApiException
+     *
+     * @return array<string, mixed> the webhook, including "id" and "secret"
+     */
+    public function createWebhook(array $data, ?string $salesChannelId = null): array
+    {
+        $result = $this->request('POST', '/webhooks', $salesChannelId, ['json' => $data]);
+
+        return (array) ($result['data'] ?? []);
+    }
+
+    /**
+     * @param array<string, mixed> $data only the fields to change
+     *
+     * @throws DropdayApiException
+     *
+     * @return array<string, mixed>
+     */
+    public function updateWebhook(int $id, array $data, ?string $salesChannelId = null): array
+    {
+        $result = $this->request('PATCH', '/webhooks/' . $id, $salesChannelId, ['json' => $data]);
+
+        return (array) ($result['data'] ?? []);
+    }
+
+    /**
+     * Deletes a webhook; one that no longer exists counts as deleted.
+     *
+     * @throws DropdayApiException
+     */
+    public function deleteWebhook(int $id, ?string $salesChannelId = null): void
+    {
+        try {
+            $this->request('DELETE', '/webhooks/' . $id, $salesChannelId);
+        } catch (DropdayApiException $exception) {
+            if ($exception->getCode() !== 404) {
+                throw $exception;
+            }
+        }
+    }
+
     public function isConfigured(?string $salesChannelId = null): bool
     {
         return (bool) $this->config('apiKey', $salesChannelId) && (bool) $this->config('accountId', $salesChannelId);

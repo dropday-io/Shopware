@@ -1,0 +1,43 @@
+{% block sw_dropday_shipments_card %}
+<sw-card
+    v-if="shipments.length > 0"
+    class="sw-dropday-shipments-card"
+    position-identifier="sw-dropday-shipments-card"
+    :title="$tc('sw-dropday-shipments.cardTitle')"
+>
+    <table class="sw-dropday-shipments-card__table">
+        <thead>
+            <tr>
+                <th>{{ $tc('sw-dropday-shipments.columnSupplier') }}</th>
+                <th>{{ $tc('sw-dropday-shipments.columnCarrier') }}</th>
+                <th>{{ $tc('sw-dropday-shipments.columnTracking') }}</th>
+                <th>{{ $tc('sw-dropday-shipments.columnQuantity') }}</th>
+                <th>{{ $tc('sw-dropday-shipments.columnShipped') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr
+                v-for="shipment in shipments"
+                :key="shipment.id"
+                class="sw-dropday-shipments-card__shipment"
+            >
+                <td>{{ shipment.supplierName || '-' }}</td>
+                <td>{{ shipment.carrierName || shipment.carrierCode || '-' }}</td>
+                <td>
+                    <a
+                        v-if="shipment.trackingUrl"
+                        :href="shipment.trackingUrl"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        {{ shipment.trackingCode || $tc('sw-dropday-shipments.trackingLink') }}
+                    </a>
+                    <span v-else>{{ shipment.trackingCode || '-' }}</span>
+                </td>
+                <td>{{ shipment.quantity }}</td>
+                <td>{{ formatDate(shipment.shippedAt) }}</td>
+            </tr>
+        </tbody>
+    </table>
+</sw-card>
+{% endblock %}

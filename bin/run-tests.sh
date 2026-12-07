@@ -4,6 +4,7 @@
 #
 #   bin/run-tests.sh                 # all versions, all suites
 #   bin/run-tests.sh 67              # only Shopware 6.7
+#   bin/run-tests.sh 68              # only the 6.8 preview (6.7 with the v6.8.0.0 feature flag)
 #   SUITE=phpunit bin/run-tests.sh   # only PHPUnit (SUITE=e2e for only the smoke test)
 #   E2E_FILTER=order bin/run-tests.sh  # only e2e scenarios whose file name contains "order"
 #
@@ -13,7 +14,7 @@ set -eu
 
 cd "$(dirname "$0")/.."
 
-VERSIONS="${*:-65 66 67}"
+VERSIONS="${*:-65 66 67 68}"
 SUITE="${SUITE:-all}"
 PLUGIN_DIR=/var/www/html/custom/plugins/DropdayShopware
 FAILED=""

@@ -11,6 +11,7 @@ jobs:
     name: Shopware ${{ matrix.shopware }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    continue-on-error: ${{ matrix.experimental || false }}
     strategy:
       fail-fast: false
       matrix:
@@ -21,6 +22,11 @@ jobs:
             version: "66"
           - shopware: "6.7"
             version: "67"
+          # Shopware 6.8 is not released yet: the newest 6.7 with the v6.8.0.0 feature flag.
+          # Allowed to fail, as 6.8 is still changing; a failure is an early warning.
+          - shopware: "6.8 preview (6.7 + v6.8.0.0 flag)"
+            version: "68"
+            experimental: true
 
     steps:
       - name: Checkout

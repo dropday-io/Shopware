@@ -38,6 +38,26 @@ if ! php bin/console plugin:list >/dev/null 2>&1; then
   exit 1
 fi
 
+# Plugins of the image that don't work with the feature flags below (e.g. SwagPlatformDemoData
+# with V6_8_0_0) are deactivated first, while the shop still boots: their data stays.
+for plugin in $(echo "${SHOPWARE_DEACTIVATE_PLUGINS:-}" | tr ',' ' '); do
+  echo "Dropday demo: deactivating ${plugin}..."
+  php bin/console plugin:deactivate "${plugin}" -q || true
+done
+
+# Feature flags, e.g. SHOPWARE_FEATURE_FLAGS=V6_8_0_0 for the 6.8 preview container (comma-
+# separated). .env.local is read by the shop, .env.test.local by the PHPUnit tests.
+if [ -n "${SHOPWARE_FEATURE_FLAGS:-}" ]; then
+  for flag in $(echo "${SHOPWARE_FEATURE_FLAGS}" | tr ',' ' '); do
+    for env_file in .env.local .env.test.local; do
+      if ! grep -q "^${flag}=" "${env_file}" 2>/dev/null; then
+        echo "Dropday demo: activating feature flag ${flag} in ${env_file}"
+        echo "${flag}=1" >> "${env_file}"
+      fi
+    done
+  done
+fi
+
 echo "Dropday demo: refreshing plugins..."
 php bin/console plugin:refresh
 

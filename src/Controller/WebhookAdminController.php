@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Admin API for track and trace (routes in Resources/config/routes.xml):
+ * Admin API for track and trace (routes in Resources/config/routes.php):
  *
  *   GET  /api/_action/dropday/webhook/status              webhook status per Dropday account
  *   POST /api/_action/dropday/webhook/install             install, {"recreate": true} replaces them

@@ -31,6 +31,10 @@ Reliable sending with retries, track and trace, and more order data for Dropday.
 - New setting "Product custom fields": product custom fields to send with each order line as `custom` data.
 - New setting "Supplier custom field": the product custom field sent as the order line's `supplier` (Shopware has no supplier of its own).
 
+### Shopware 6.8 readiness
+
+- Service and route definitions moved from XML (`services.xml`, `routes.xml`) to PHP (`services.php`, `routes.php`): Shopware 6.8 no longer loads XML definitions from plugins (6.7 refuses them with the `v6.8.0.0` flag). 6.5, 6.6 and 6.7 load the PHP files too.
+
 ### Fixes
 
 - Variants send the data they inherit from their parent product (brand, category, EAN, image, purchase price) instead of leaving it out.

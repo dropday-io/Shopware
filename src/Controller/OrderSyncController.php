@@ -13,7 +13,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 
 /**
- * Admin API for the Dropday card on the order page (routes in Resources/config/routes.xml):
+ * Admin API for the Dropday card on the order page (routes in Resources/config/routes.php):
  *
  *   GET  /api/_action/dropday/order/{orderId}/sync   the order's Dropday status
  *   POST /api/_action/dropday/order/{orderId}/send   send it now, also when it was sent before

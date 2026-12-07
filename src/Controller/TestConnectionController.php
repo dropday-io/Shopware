@@ -8,9 +8,9 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Route registration lives in Resources/config/routes.xml (explicit XML route, incl.
- * "_routeScope: [api]") rather than PHP attributes, so it does not depend on the
- * attribute-vs-annotation route loader picking up #[Route]/#[RouteScope] correctly.
+ * Route registration lives in Resources/config/routes.php (incl. "_routeScope: [api]") rather
+ * than PHP attributes, so it does not depend on the attribute-vs-annotation route loader
+ * picking up #[Route]/#[RouteScope] correctly.
  */
 class TestConnectionController extends AbstractController
 {

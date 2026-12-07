@@ -13,5 +13,30 @@
                 "description": "This order will be submitted to Dropday for drop-shipping fulfilment when this flow runs. No further configuration is required."
             }
         }
+    },
+    "sw-dropday-order-sync": {
+        "cardTitle": "Dropday",
+        "labelStatus": "Status",
+        "labelReference": "Dropday order",
+        "labelAttempts": "Attempts",
+        "labelSentAt": "Sent",
+        "labelNextAttempt": "Next attempt",
+        "labelLastError": "Last error",
+        "status": {
+            "never": "Never sent",
+            "pending": "Waiting to be sent",
+            "sending": "Being sent",
+            "sent": "Sent to Dropday",
+            "failed": "Failed"
+        },
+        "buttonSend": "Send to Dropday",
+        "buttonSendAgain": "Send to Dropday again",
+        "hintManualSend": "Sends the order now, whatever the conditions of your flows.",
+        "confirmTitle": "Send to Dropday again?",
+        "confirmText": "This order was already sent to Dropday. Only send it again if it no longer exists in Dropday, otherwise it may be processed twice.",
+        "notificationSent": "The order was sent to Dropday.",
+        "notificationRetry": "Dropday could not be reached. The order will be sent again automatically.",
+        "notificationBusy": "The order is being sent right now. Try again in a moment.",
+        "notificationFailed": "Dropday did not accept the order. See the last error."
     }
 }

@@ -12,4 +12,32 @@
         </default>
     </route>
 
+    <route id="api.action.dropday.order.sync" path="/api/_action/dropday/order/{orderId}/sync" methods="GET">
+        <default key="_controller">Dropday\Shopware\Controller\OrderSyncController::status</default>
+        <default key="_routeScope">
+            <list>
+                <string>api</string>
+            </list>
+        </default>
+        <default key="_acl">
+            <list>
+                <string>order:read</string>
+            </list>
+        </default>
+    </route>
+
+    <route id="api.action.dropday.order.send" path="/api/_action/dropday/order/{orderId}/send" methods="POST">
+        <default key="_controller">Dropday\Shopware\Controller\OrderSyncController::send</default>
+        <default key="_routeScope">
+            <list>
+                <string>api</string>
+            </list>
+        </default>
+        <default key="_acl">
+            <list>
+                <string>order:update</string>
+            </list>
+        </default>
+    </route>
+
 </routes>

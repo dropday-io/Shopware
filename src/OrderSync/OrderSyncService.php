@@ -20,7 +20,8 @@ use Shopware\Core\Framework\Uuid\Uuid;
 /**
  * Sends orders to Dropday through a retry queue (the dropday_order_sync table):
  *
- * - enqueue() adds an order once; an order that was sent or failed is never queued again.
+ * - enqueue() adds an order once; an order that was sent or failed is never queued again, only
+ *   resend() (the button on the order page) sends it again.
  * - process() claims the order with an atomic UPDATE (so two processes can't send it at the same
  *   time; a claim abandoned mid-send expires after LOCK_MINUTES), sends it and classifies the
  *   answer: sent (2xx, or Dropday already has it), retry (network error, 408, 429, 5xx) or
@@ -108,6 +109,43 @@ class OrderSyncService
         }
 
         return true;
+    }
+
+    /**
+     * Sends the order now, whatever its sync status and whatever the flows' conditions: the
+     * "Send to Dropday (again)" button on the order page. Resets the attempts and the last error.
+     *
+     * @return string the outcome, see process(); OUTCOME_NOT_CLAIMED when the order is being sent
+     *                by another process right now
+     */
+    public function resend(string $orderId, Context $context): string
+    {
+        $now = $this->now()->format(Defaults::STORAGE_DATE_TIME_FORMAT);
+
+        if (!$this->enqueue($orderId)) {
+            return OrderSyncStatus::FAILED;
+        }
+
+        $affected = $this->connection->executeStatement(
+            'UPDATE `dropday_order_sync`
+             SET `status` = :pending, `attempts` = 0, `last_error` = NULL, `last_http_code` = NULL,
+                 `locked_until` = NULL, `updated_at` = :now
+             WHERE `order_id` = :orderId AND `order_version_id` = :versionId
+               AND NOT (`status` = :sending AND `locked_until` > :now)',
+            [
+                'pending' => OrderSyncStatus::PENDING,
+                'sending' => OrderSyncStatus::SENDING,
+                'now' => $now,
+                'orderId' => Uuid::fromHexToBytes($orderId),
+                'versionId' => Uuid::fromHexToBytes(Defaults::LIVE_VERSION),
+            ]
+        );
+
+        if ((int) $affected === 0 && $this->fetchStatus($orderId) === OrderSyncStatus::SENDING) {
+            return OrderSyncStatus::OUTCOME_NOT_CLAIMED;
+        }
+
+        return $this->process($orderId, $context);
     }
 
     /**

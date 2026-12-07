@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Dropday card on the order page (Orders > order > Details): sync status, attempts, sent time or next attempt, last error, and the reference linking to the order in Dropday.
+- "Send to Dropday" / "Send to Dropday again" button on that card (needs the order edit privilege): sends the order now, whatever the flows' conditions; asks for confirmation when Dropday already has the order.
+- Admin API routes `GET /api/_action/dropday/order/{orderId}/sync` and `POST /api/_action/dropday/order/{orderId}/send`.
 - Retry queue for orders Dropday can't receive right now: every order gets a `dropday_order_sync` row (pending, sending, sent, failed) with attempts, last HTTP code, last error and reference. Network errors, 408, 429 and 5xx are retried by the scheduled task `dropday.retry_pending_orders` with back-off (5 minutes up to 6 hours, at most 25 attempts); other errors fail for good.
 - A sent or failed order is never sent again by a flow, so several flows can carry the "Send order to Dropday" action.
 - Requests to the Dropday API time out after 15 seconds.

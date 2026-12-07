@@ -101,6 +101,19 @@ A flow never sends an order again once it is sent or failed, so several flows (e
 
 Requests to Dropday time out after 15 seconds (30 seconds in total).
 
+### Dropday status on the order page
+
+**Orders > (order) > Details** shows a **Dropday** card (above the custom fields) with the order's status (never sent, waiting to be sent, being sent, sent, failed), the number of attempts, the time it was sent or the next attempt, the last error, and the Dropday reference linking to the order in the Dropday dashboard.
+
+Users allowed to edit orders get a **Send to Dropday** button (**Send to Dropday again** once it was sent or failed). It sends the order immediately, whatever the conditions of your flows, and starts the attempts over. For an order Dropday already has, it asks for confirmation first, since Dropday may process the order twice.
+
+The card uses two Admin API routes, which integrations can use too:
+
+| Route | Privilege | Returns |
+|---|---|---|
+| `GET /api/_action/dropday/order/{orderId}/sync` | `order:read` | `status` (`never`, `pending`, `sending`, `sent`, `failed`), `attempts`, `reference`, `orderUrl`, `lastError`, `lastHttpCode`, `sentAt`, `nextAttemptAt`, `updatedAt` |
+| `POST /api/_action/dropday/order/{orderId}/send` | `order:update` | The same, plus `outcome` (`sent`, `retry`, `failed`, or `not_claimed` when it is being sent right now) |
+
 ## API client
 
 `Dropday\Shopware\Api\DropdayApiClient` wraps the Dropday API (`createOrder`, `getOrders`, `getOrder`, `getProducts`) with Symfony's HTTP client, for custom integrations. The Flow Builder action uses it, so no custom code is needed to start sending orders.
@@ -163,6 +176,10 @@ make test-e2e
 - **End-to-end smoke test** (`tests/e2e`) starts a fake Dropday API (`tests/e2e/mock-dropday-api.php`) inside the container, points the plugin at it, adds a Flow Builder flow, places a real order through the Store API and checks what reached the fake API. Each file in `tests/e2e/scenarios` is one scenario. The test removes its flow and order and restores the plugin configuration afterwards.
 
 GitHub Actions (`.github/workflows/ci.yml`) runs both suites for every Shopware version.
+
+### Administration assets
+
+The built administration files in `src/Resources/public/administration` are committed. After changing anything in `src/Resources/app/administration`, rebuild them with `make build-admin` (runs `bin/build-admin.sh`): Vite in the 6.7 container (`.vite/`, `assets/`), then webpack in the 6.6 container (`js/`, `css/`, also loaded by 6.5). Vite empties the folder first, so the order matters.
 
 ## Development notes
 

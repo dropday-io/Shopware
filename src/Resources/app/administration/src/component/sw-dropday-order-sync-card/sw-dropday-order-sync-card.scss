@@ -1,0 +1,35 @@
+.sw-dropday-order-sync-card {
+    &__details {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 8px 24px;
+        align-items: center;
+        margin: 0 0 16px;
+
+        dt {
+            font-weight: 600;
+        }
+
+        dd {
+            margin: 0;
+        }
+    }
+
+    &__error {
+        margin-bottom: 16px;
+        word-break: break-word;
+    }
+
+    &__actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+    }
+
+    &__hint {
+        margin: 0;
+        font-size: 12px;
+        color: #52667a;
+    }
+}

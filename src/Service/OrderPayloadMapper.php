@@ -17,6 +17,8 @@ use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
  */
 class OrderPayloadMapper
 {
+    private const MAX_LABEL_LENGTH = 255;
+
     public function __construct(
         private readonly EntityRepository $productRepository,
     ) {
@@ -152,6 +154,11 @@ class OrderPayloadMapper
             if ($categoryName) {
                 $line['category'] = $categoryName;
             }
+
+            $labels = $this->labels($product);
+            if ($labels !== []) {
+                $line['labels'] = $labels;
+            }
         }
 
         $custom = $this->mapCustomOptions($payload);
@@ -160,6 +167,54 @@ class OrderPayloadMapper
         }
 
         return $line;
+    }
+
+    /**
+     * The product's tags, categories, manufacturer, properties and variant options as order line
+     * labels. A variant uses its parent's tags, categories and properties when it has none of
+     * its own; of the property
+     * groups that make up the variant (e.g. size), only the variant's own option is sent, not
+     * every size of the parent.
+     *
+     * @return list<string>
+     */
+    private function labels(ProductEntity $product): array
+    {
+        $variantGroupIds = [];
+        foreach ($product->getOptions() ?? [] as $option) {
+            $variantGroupIds[$option->getGroupId()] = true;
+        }
+
+        $names = [];
+        foreach ([$product->getTags(), $product->getCategories()] as $collection) {
+            foreach ($collection ?? [] as $entity) {
+                $names[] = $this->translated($entity, 'getName');
+            }
+        }
+        foreach ($product->getProperties() ?? [] as $property) {
+            if (!isset($variantGroupIds[$property->getGroupId()])) {
+                $names[] = $this->translated($property, 'getName');
+            }
+        }
+        foreach ($product->getOptions() ?? [] as $option) {
+            $names[] = $this->translated($option, 'getName');
+        }
+        $names[] = $this->translated($product->getManufacturer(), 'getName');
+
+        $labels = [];
+        foreach ($names as $name) {
+            if ($name === null) {
+                continue;
+            }
+
+            // Dropday rejects labels longer than 255 characters.
+            $label = mb_substr(trim(html_entity_decode($name, \ENT_QUOTES | \ENT_HTML5, 'UTF-8')), 0, self::MAX_LABEL_LENGTH);
+            if ($label !== '' && !\in_array($label, $labels, true)) {
+                $labels[] = $label;
+            }
+        }
+
+        return $labels;
     }
 
     private function mapCustomOptions(array $payload): array
@@ -186,6 +241,9 @@ class OrderPayloadMapper
         $criteria->addAssociation('categories');
         $criteria->addAssociation('cover.media');
         $criteria->addAssociation('purchasePrices');
+        $criteria->addAssociation('tags');
+        $criteria->addAssociation('properties');
+        $criteria->addAssociation('options');
 
         // Variants inherit what they don't set themselves (manufacturer, categories, EAN, cover,
         // purchase price, ...) from their parent only when inheritance is considered.

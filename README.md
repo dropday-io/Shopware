@@ -73,6 +73,7 @@ On trigger, the order is mapped to the [Dropday "create order"](https://docs.dro
 | `products[].image_url` | Product cover image URL |
 | `products[].brand` | Manufacturer name |
 | `products[].category` | First assigned category name |
+| `products[].labels` | Names of the product's tags, categories, properties, variant options and manufacturer (no duplicates, at most 255 characters each; left out when there are none). A variant sends its own option (e.g. `M`) rather than every size its parent lists. |
 | `products[].custom` | Variant option group/option pairs, if any |
 | `test` | `true` whenever Live mode is disabled |
 

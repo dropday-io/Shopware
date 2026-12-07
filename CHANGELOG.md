@@ -12,6 +12,8 @@
 - `DropdayApiClient::sendOrder()` returns a `DropdayResponse` (status, body or transport error) without throwing, for callers that decide what to retry.
 - Order lines send the product's tags, categories, properties, variant options and manufacturer as `labels`. Variants use their parent's terms plus their own options.
 - Order lines send the product's `height`, `width` and `length` (in centimetres) and `weight` (in kilograms). Variants inherit what they don't set.
+- New setting "Product custom fields": product custom fields to send with each order line as `custom` data.
+- New setting "Supplier custom field": the product custom field sent as the order line's `supplier` (Shopware has no supplier of its own).
 - Fix: variants now send the data they inherit from their parent product (brand, category, EAN, image, purchase price) instead of leaving it out.
 - Fix: a line whose product was deleted keeps the product id as `external_id` instead of switching to the line item id.
 - Development: PHPUnit integration tests and an end-to-end smoke test (checkout -> Flow Builder -> fake Dropday API), run in the Shopware 6.5, 6.6 and 6.7 containers with `make test` and in GitHub Actions.

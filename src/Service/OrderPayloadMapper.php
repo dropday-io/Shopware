@@ -10,6 +10,7 @@ use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityCollection;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
+use Shopware\Core\System\SystemConfig\SystemConfigService;
 
 /**
  * Builds a Dropday "create order" payload (https://docs.dropday.io/orders/docs/) from a
@@ -19,8 +20,11 @@ class OrderPayloadMapper
 {
     private const MAX_LABEL_LENGTH = 255;
 
+    private const CONFIG_DOMAIN = 'DropdayShopware.config.';
+
     public function __construct(
         private readonly EntityRepository $productRepository,
+        private readonly SystemConfigService $systemConfigService,
     ) {
     }
 
@@ -48,6 +52,18 @@ class OrderPayloadMapper
         ];
 
         return $payload;
+    }
+
+    /**
+     * A comma-separated list from the plugin configuration, trimmed and without empty entries.
+     *
+     * @return list<string>
+     */
+    private function configuredKeys(string $configKey, ?string $salesChannelId): array
+    {
+        $value = $this->systemConfigService->getString(self::CONFIG_DOMAIN . $configKey, $salesChannelId);
+
+        return array_values(array_unique(array_filter(array_map('trim', explode(',', $value)), static fn (string $key) => $key !== '')));
     }
 
     private function shippingCost(OrderEntity $order): float
@@ -104,15 +120,27 @@ class OrderPayloadMapper
 
         $products = $this->loadProducts($productIds, $context);
 
+        $salesChannelId = $order->getSalesChannelId();
+        $customFieldKeys = $this->configuredKeys('productCustomFields', $salesChannelId);
+        $supplierField = trim($this->systemConfigService->getString(self::CONFIG_DOMAIN . 'supplierCustomField', $salesChannelId));
+
         $result = [];
         foreach ($productLineItems as $lineItem) {
-            $result[] = $this->mapProductLine($lineItem, $productIds !== [] ? $products->get((string) $lineItem->getProductId()) : null);
+            $result[] = $this->mapProductLine(
+                $lineItem,
+                $productIds !== [] ? $products->get((string) $lineItem->getProductId()) : null,
+                $customFieldKeys,
+                $supplierField
+            );
         }
 
         return $result;
     }
 
-    private function mapProductLine(OrderLineItemEntity $lineItem, ?ProductEntity $product): array
+    /**
+     * @param list<string> $customFieldKeys product custom fields to send as custom data
+     */
+    private function mapProductLine(OrderLineItemEntity $lineItem, ?ProductEntity $product, array $customFieldKeys = [], string $supplierField = ''): array
     {
         $payload = $lineItem->getPayload() ?? [];
 
@@ -163,7 +191,19 @@ class OrderPayloadMapper
             $line = array_merge($line, $this->dimensions($product));
         }
 
-        $custom = $this->mapCustomOptions($payload);
+        $productCustomFields = $product !== null ? $this->productCustomFields($product) : [];
+
+        if ($supplierField !== '') {
+            $supplier = $productCustomFields[$supplierField] ?? null;
+            if (is_scalar($supplier) && !\is_bool($supplier) && trim((string) $supplier) !== '') {
+                $line['supplier'] = trim((string) $supplier);
+            }
+        }
+
+        $custom = array_merge(
+            $this->scalarValues($productCustomFields, $customFieldKeys),
+            $this->mapCustomOptions($payload)
+        );
         if ($custom !== []) {
             $line['custom'] = $custom;
         }
@@ -244,6 +284,43 @@ class OrderPayloadMapper
         }
 
         return $dimensions;
+    }
+
+    /**
+     * The product's custom fields in the order's language, with fallback to the default language
+     * and to the parent product (for a variant without own custom fields).
+     *
+     * @return array<string, mixed>
+     */
+    private function productCustomFields(ProductEntity $product): array
+    {
+        $customFields = $product->getTranslation('customFields') ?? $product->getCustomFields();
+
+        return \is_array($customFields) ? $customFields : [];
+    }
+
+    /**
+     * The chosen keys' values that Dropday can take as custom data: scalars, booleans as 0/1,
+     * without empty values.
+     *
+     * @param array<string, mixed> $values
+     * @param list<string> $keys
+     *
+     * @return array<string, string|int|float>
+     */
+    private function scalarValues(array $values, array $keys): array
+    {
+        $result = [];
+        foreach ($keys as $key) {
+            $value = $values[$key] ?? null;
+            if (\is_bool($value)) {
+                $result[$key] = (int) $value;
+            } elseif (\is_scalar($value) && $value !== '') {
+                $result[$key] = $value;
+            }
+        }
+
+        return $result;
     }
 
     private function mapCustomOptions(array $payload): array

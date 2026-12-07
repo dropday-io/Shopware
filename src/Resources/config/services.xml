@@ -12,6 +12,7 @@
 
         <service id="Dropday\Shopware\Service\OrderPayloadMapper">
             <argument type="service" id="product.repository"/>
+            <argument type="service" id="Shopware\Core\System\SystemConfig\SystemConfigService"/>
         </service>
 
         <service id="Dropday\Shopware\OrderSync\DropdayOrderSyncDefinition">

@@ -50,5 +50,10 @@
         "psr-4": {
             "Dropday\\Shopware\\": "src/"
         }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Dropday\\Shopware\\Tests\\": "tests/"
+        }
     }
 }

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Integration tests for the Dropday plugin. They run inside a Shopware installation (see
+    `make test` / bin/run-tests.sh), against Shopware's own test database (`<db>_test`), which
+    Shopware's TestBootstrapper creates on the first run.
+-->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/11.5/phpunit.xsd"
+         bootstrap="tests/TestBootstrap.php"
+         cacheDirectory="/tmp/dropday-phpunit-cache"
+         colors="true"
+         executionOrder="default"
+         failOnRisky="true"
+         failOnWarning="true">
+    <php>
+        <ini name="error_reporting" value="-1"/>
+        <ini name="memory_limit" value="-1"/>
+        <server name="APP_ENV" value="test" force="true"/>
+        <server name="KERNEL_CLASS" value="Shopware\Core\Kernel"/>
+        <env name="APP_DEBUG" value="1"/>
+        <!-- Shopware 6.7 signs Admin API tokens with APP_SECRET, which must be at least 256 bits;
+             the dockware images ship a shorter one. Test-only value. -->
+        <env name="APP_SECRET" value="dropday-plugin-test-secret-0123456789abcdef0123456789abcdef" force="true"/>
+        <env name="SYMFONY_DEPRECATIONS_HELPER" value="disabled"/>
+    </php>
+
+    <testsuites>
+        <testsuite name="Dropday">
+            <directory>tests/Integration</directory>
+        </testsuite>
+    </testsuites>
+
+    <source>
+        <include>
+            <directory suffix=".php">src</directory>
+        </include>
+    </source>
+</phpunit>

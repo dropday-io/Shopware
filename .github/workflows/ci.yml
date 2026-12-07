@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    name: Shopware ${{ matrix.shopware }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shopware: "6.5"
+            version: "65"
+          - shopware: "6.6"
+            version: "66"
+          - shopware: "6.7"
+            version: "67"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Start Shopware ${{ matrix.shopware }} with the plugin installed
+        run: docker compose up -d --wait --wait-timeout 600 shop-${{ matrix.version }}
+
+      - name: Assert DropdayShopware is installed and active
+        run: |
+          LIST=$(docker exec dropday-shopware-${{ matrix.version }} php bin/console plugin:list)
+          echo "$LIST"
+          echo "$LIST" | grep -i DropdayShopware | grep -q 'Yes'
+
+      - name: PHPUnit integration tests
+        run: SUITE=phpunit bin/run-tests.sh ${{ matrix.version }}
+
+      - name: End-to-end smoke test (checkout -> Flow Builder -> fake Dropday API)
+        run: SUITE=e2e bin/run-tests.sh ${{ matrix.version }}
+
+      - name: Dump diagnostics on failure
+        if: failure()
+        run: |
+          docker compose ps || true
+          docker logs --tail 200 dropday-shopware-${{ matrix.version }} || true
+          docker exec dropday-shopware-${{ matrix.version }} sh -c 'tail -n 100 /tmp/dropday-phpunit.log; tail -n 50 /tmp/dropday-mock-e2e/server.log; tail -n 100 var/log/*.log' || true
+
+      - name: Tear down
+        if: always()
+        run: docker compose down -v

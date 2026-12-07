@@ -129,6 +129,22 @@ DROPDAY_LIVE_MODE=false                      # optional override
 
 After boot, wire a Flow Builder flow (see above) so orders are sent to Dropday when they reach the state you want.
 
+## Tests
+
+The plugin is tested inside the dockware containers from `docker-compose.yml`, against Shopware 6.5, 6.6 and 6.7:
+
+```bash
+make test        # PHPUnit + end-to-end on all three versions
+make test-67     # one version
+make test-phpunit
+make test-e2e
+```
+
+- **PHPUnit integration tests** (`tests/Integration`) boot Shopware's test kernel with the plugin installed, using Shopware's own test database (`shopware_test`, created on the first run). The Dropday API is replaced by `DropdayHttpRecorder`, a Symfony `MockHttpClient` that records requests and returns queued responses.
+- **End-to-end smoke test** (`tests/e2e`) starts a fake Dropday API (`tests/e2e/mock-dropday-api.php`) inside the container, points the plugin at it, adds a Flow Builder flow, places a real order through the Store API and checks what reached the fake API. Each file in `tests/e2e/scenarios` is one scenario. The test removes its flow and order and restores the plugin configuration afterwards.
+
+GitHub Actions (`.github/workflows/ci.yml`) runs both suites for every Shopware version.
+
 ## Development notes
 
 - The Flow Builder administration registration in `src/Resources/app/administration/src/main.js` uses the `flowBuilderService` extension API. Verify the exact call signature against the [Shopware Flow Builder extension docs](https://developer.shopware.com/docs/guides/plugins/plugins/framework/flow/add-flow-action.html) for your target version before shipping to production, since this part of the Administration API has evolved across 6.5/6.6/6.7.

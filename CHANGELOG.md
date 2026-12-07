@@ -2,7 +2,11 @@
 
 ## 1.2.0
 
-Reliable sending with retries, track and trace, and more order data for Dropday.
+Reliable sending with retries, track and trace, and more order data for Dropday. Tested on Shopware 6.5.8.19, 6.6.10.32 and 6.7.17.0, and checked against the breaking changes of the coming Shopware 6.8.
+
+### Shopware 6.8 preview (forward compatibility)
+
+- Shopware 6.8 is not released yet (planned for 2027), but 6.7 ships its breaking changes behind the major feature flag `v6.8.0.0`. A fourth container (`shop-68`, port 8068) runs the newest 6.7 with that flag on; the tests run against it (`make test-68`, part of `make test`) and in GitHub Actions as a job that may fail. A forward-compatibility check, not 6.8 support. See "Shopware 6.8 preview" in the README.
 
 ### Reliable sending
 
@@ -38,6 +42,7 @@ Reliable sending with retries, track and trace, and more order data for Dropday.
 - `DropdayApiClient::sendOrder()` returns a `DropdayResponse` (status, body or transport error) without throwing; `DropdayApiClient` also wraps the webhooks API.
 - PHPUnit integration tests and end-to-end tests (checkout -> Flow Builder -> fake Dropday API, webhooks), run in the Shopware 6.5, 6.6 and 6.7 containers with `make test` and in GitHub Actions.
 - `make build-admin` rebuilds the administration assets for 6.5/6.6 (webpack) and 6.7 (Vite).
+- `bin/upgrade-shopware.sh` upgrades a container in place when dockware's image lags behind the newest Shopware patch.
 - The container health check requests the storefront domain (`http://localhost`), so the 6.5 and 6.7 containers report healthy.
 
 ## 1.1.0

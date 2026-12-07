@@ -10,6 +10,7 @@ The plugin uses Shopware's native extension points, so it fits into your order p
 
 - PHP 8.1+
 - Shopware 6.5, 6.6, or 6.7
+- Shopware 6.8 is not released yet (planned for 2027). The plugin is checked against its breaking changes ahead of time, see [Shopware 6.8 preview](#shopware-68-preview).
 
 ## Installation
 
@@ -151,7 +152,7 @@ The card uses two Admin API routes, which integrations can use too:
 
 ## Local demo environment
 
-Spin up three full Shopware 6 demos with this plugin installed and activated using [dockware](https://dockware.io) — one container per supported major version (6.5, 6.6, 6.7), running concurrently on their own ports so the plugin can be exercised against all three without switching versions:
+Spin up full Shopware 6 demos with this plugin installed and activated using [dockware](https://dockware.io) — one container per supported major version (6.5, 6.6, 6.7), plus a [Shopware 6.8 preview](#shopware-68-preview), running concurrently on their own ports so the plugin can be exercised against all of them without switching versions:
 
 ```bash
 cp .env.example .env   # optional: set Dropday credentials
@@ -163,21 +164,41 @@ make up
 | 6.5 | http://localhost:8065 | http://localhost:8065/admin | http://localhost:8865 |
 | 6.6 | http://localhost:8066 | http://localhost:8066/admin | http://localhost:8866 |
 | 6.7 | http://localhost:8067 | http://localhost:8067/admin | http://localhost:8867 |
+| 6.8 preview | http://localhost:8068 | http://localhost:8068/admin | http://localhost:8868 |
 
-Admin login is `admin` / `shopware` on all three; Adminer uses MySQL `root` / `root` (host `127.0.0.1`).
+Admin login is `admin` / `shopware` on all of them; Adminer uses MySQL `root` / `root` (host `127.0.0.1`).
 
 Useful commands:
 
 ```bash
-make logs    # follow logs for all three containers
-make down    # stop all three containers
+make logs    # follow logs for all containers
+make down    # stop all containers
 make reset   # wipe volumes and start fresh
 
 # Or target a single version:
-make up-65   # / up-66 / up-67
-make down-65 # / down-66 / down-67
-make logs-65 # / logs-66 / logs-67
+make up-65   # / up-66 / up-67 / up-68
+make down-65 # / down-66 / down-67 / down-68
+make logs-65 # / logs-66 / logs-67 / logs-68
 ```
+
+The images are dockware's `6.5-latest`, `6.6-latest` and `6.7-latest`. When dockware hasn't published the newest Shopware patch yet, upgrade a running container in place:
+
+```bash
+bin/upgrade-shopware.sh 67 6.7.17.0   # container (65/66/67/68), Shopware version
+```
+
+The upgrade lasts until the container is recreated from its image.
+
+### Shopware 6.8 preview
+
+**Shopware 6.8 is not released yet** ([planned for 2027](https://shopware.com/en/news/next-major-version-6-8-planned-for-2027/)), but Shopware 6.7 already contains its breaking changes, switched off behind the major feature flag `v6.8.0.0`. The `shop-68` container (port 8068) runs the newest 6.7 with that flag switched on, so the plugin meets 6.8's changes now instead of on release day:
+
+- `SHOPWARE_FEATURE_FLAGS=V6_8_0_0` makes `docker/boot_end.sh` write `V6_8_0_0=1` to `.env.local` (the shop) and `.env.test.local` (the PHPUnit tests).
+- `SHOPWARE_DEACTIVATE_PLUGINS=SwagPlatformDemoData,DockwareSamplePlugin` deactivates dockware's demo data and sample plugins first: they don't work with the flag yet. The demo products stay.
+- The tests run against it like against any other version: `make test-68`, and `make test` includes it.
+- In GitHub Actions it is a separate job that is allowed to fail while 6.8 is still changing: a red preview job is an early warning, not a broken build.
+
+Passing the preview is a forward-compatibility check, not a promise of 6.8 support: Shopware can still change 6.8 before its release.
 
 ### Dropday credentials
 
@@ -194,11 +215,11 @@ After boot, wire a Flow Builder flow (see above) so orders are sent to Dropday w
 
 ## Tests
 
-The plugin is tested inside the dockware containers from `docker-compose.yml`, against Shopware 6.5, 6.6 and 6.7:
+The plugin is tested inside the dockware containers from `docker-compose.yml`, against Shopware 6.5, 6.6, 6.7 and the [6.8 preview](#shopware-68-preview):
 
 ```bash
-make test        # PHPUnit + end-to-end on all three versions
-make test-67     # one version
+make test        # PHPUnit + end-to-end on all versions, including the 6.8 preview
+make test-67     # one version (test-68: the 6.8 preview)
 make test-phpunit
 make test-e2e
 ```
@@ -206,7 +227,7 @@ make test-e2e
 - **PHPUnit integration tests** (`tests/Integration`) boot Shopware's test kernel with the plugin installed, using Shopware's own test database (`shopware_test`, created on the first run). The Dropday API is replaced by `DropdayHttpRecorder`, a Symfony `MockHttpClient` that records requests and returns queued responses.
 - **End-to-end smoke test** (`tests/e2e`) starts a fake Dropday API (`tests/e2e/mock-dropday-api.php`) inside the container, points the plugin at it, adds a Flow Builder flow, places a real order through the Store API and checks what reached the fake API. Each file in `tests/e2e/scenarios` is one scenario. The test removes its flow and order and restores the plugin configuration afterwards.
 
-GitHub Actions (`.github/workflows/ci.yml`) runs both suites for every Shopware version.
+GitHub Actions (`.github/workflows/ci.yml`) runs both suites for every Shopware version, and for the 6.8 preview as a job that is allowed to fail.
 
 ### Administration assets
 

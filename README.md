@@ -131,7 +131,7 @@ The upgrade lasts until the container is recreated from its image.
 **Shopware 6.8 is not released yet** ([planned for 2027](https://shopware.com/en/news/next-major-version-6-8-planned-for-2027/)), but Shopware 6.7 already contains its breaking changes, switched off behind the major feature flag `v6.8.0.0`. The `shop-68` container (port 8068) runs the newest 6.7 with that flag switched on, so the plugin meets 6.8's changes now instead of on release day:
 
 - `SHOPWARE_FEATURE_FLAGS=V6_8_0_0` makes `docker/boot_end.sh` write `V6_8_0_0=1` to `.env.local` (the shop) and `.env.test.local` (the PHPUnit tests).
-- `SHOPWARE_DEACTIVATE_PLUGINS=SwagPlatformDemoData` deactivates dockware's demo data plugin first: it doesn't work with the flag yet. Its products stay.
+- `SHOPWARE_DEACTIVATE_PLUGINS=SwagPlatformDemoData,DockwareSamplePlugin` deactivates dockware's demo data and sample plugins first: they don't work with the flag yet. The demo products stay.
 - The tests run against it like against any other version: `make test-68`, and `make test` includes it.
 - In GitHub Actions it is a separate job that is allowed to fail while 6.8 is still changing: a red preview job is an early warning, not a broken build.
 

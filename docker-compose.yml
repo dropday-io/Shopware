@@ -58,8 +58,9 @@ services:
     environment:
       <<: *dropday-env
       SHOPWARE_FEATURE_FLAGS: V6_8_0_0
-      # The demo data plugin still ships XML service definitions, which 6.8 no longer loads.
-      SHOPWARE_DEACTIVATE_PLUGINS: SwagPlatformDemoData
+      # dockware's demo data and sample plugins still ship XML service definitions, which 6.8
+      # no longer loads.
+      SHOPWARE_DEACTIVATE_PLUGINS: SwagPlatformDemoData,DockwareSamplePlugin
     ports:
       - "8068:80"
       - "8868:8888"

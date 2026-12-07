@@ -1,4 +1,4 @@
-.PHONY: up down logs reset
+.PHONY: up down logs reset zip
 
 SHOPWARE_PORT ?= 8080
 # First boot pulls the image and runs plugin install inside boot_end.sh.
@@ -22,3 +22,7 @@ logs:
 reset:
 	docker compose down -v
 	$(MAKE) up
+
+# Builds dist/DropdayShopware.zip from the checked-out commit (see bin/build-zip.sh).
+zip:
+	bin/build-zip.sh

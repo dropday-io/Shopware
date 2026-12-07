@@ -135,6 +135,25 @@ After boot, wire a Flow Builder flow (see above) so orders are sent to Dropday w
 - The Flow Builder administration registration in `src/Resources/app/administration/src/main.js` uses the `flowBuilderService` extension API. Verify the exact call signature against the [Shopware Flow Builder extension docs](https://developer.shopware.com/docs/guides/plugins/plugins/framework/flow/add-flow-action.html) for your target version before shipping to production, since this part of the Administration API has evolved across 6.5/6.6/6.7.
 - No console command or "test connection" button is included yet; `DropdayApiClient::isConfigured()` is available for building one.
 
+## Releases
+
+GitHub Actions (`.github/workflows/release.yml`) prepares releases: when a push to `main` changes the version in `composer.json`, it builds the plugin zip and creates a **draft release** `v<version>` with it, using that version's section of `CHANGELOG.md` as release notes. Nothing happens when a release for the version already exists.
+
+To release a new version:
+
+1. Raise `version` in `composer.json` and add a `## <version>` section to `CHANGELOG.md`.
+2. Merge to `main`.
+3. Review the draft release on GitHub and publish it. Publishing creates the tag.
+
+The zip is built the same way locally:
+
+```bash
+make zip                  # dist/DropdayShopware.zip from the checked-out commit
+bin/build-zip.sh v1.2.0   # from any commit, branch or tag
+```
+
+`bin/build-zip.sh` uses `git archive`: the zip holds the committed files of that commit, without the development files listed in `.gitattributes`, so the same commit always gives the same zip. Install it under **Extensions > My extensions > Upload extension**, or extract it to `custom/plugins/`.
+
 ## License
 
 MIT

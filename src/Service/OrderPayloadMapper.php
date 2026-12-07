@@ -115,7 +115,8 @@ class OrderPayloadMapper
         $payload = $lineItem->getPayload() ?? [];
 
         $line = [
-            'external_id' => (string) ($lineItem->getProductId() ?? $lineItem->getId()),
+            // The product bought; referencedId keeps it after the product was deleted.
+            'external_id' => (string) ($lineItem->getProductId() ?? $lineItem->getReferencedId() ?? $lineItem->getId()),
             'name' => (string) $lineItem->getLabel(),
             'reference' => $product?->getProductNumber() ?? (string) ($payload['productNumber'] ?? ''),
             'quantity' => $lineItem->getQuantity(),
@@ -186,7 +187,11 @@ class OrderPayloadMapper
         $criteria->addAssociation('cover.media');
         $criteria->addAssociation('purchasePrices');
 
-        return $this->productRepository->search($criteria, $context)->getEntities();
+        // Variants inherit what they don't set themselves (manufacturer, categories, EAN, cover,
+        // purchase price, ...) from their parent only when inheritance is considered.
+        return $context->enableInheritance(
+            fn (Context $inheritanceContext) => $this->productRepository->search($criteria, $inheritanceContext)->getEntities()
+        );
     }
 
     /**

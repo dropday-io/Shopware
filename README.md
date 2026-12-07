@@ -50,7 +50,7 @@ You can add conditions (e.g. only for a specific sales channel, minimum order va
 
 ## What gets sent
 
-On trigger, the order is mapped to the [Dropday "create order"](https://docs.dropday.io/orders/docs/) payload:
+On trigger, the order is mapped to the [Dropday "create order"](https://docs.dropday.io/orders/docs/) payload. A variant uses its parent's data for anything it doesn't set itself (manufacturer, categories, EAN, cover image, purchase price), the way Shopware's storefront does:
 
 | Dropday field | Shopware source |
 |---|---|
@@ -63,7 +63,7 @@ On trigger, the order is mapped to the [Dropday "create order"](https://docs.dro
 | `shipping.delivery_date` | Earliest shipping date of the delivery |
 | `email` | Order customer's email |
 | `shipping_address.*` | Order delivery's shipping address (name, company, street, zip, city, state, country, phone) |
-| `products[].external_id` | Product ID |
+| `products[].external_id` | Product ID (kept after the product is deleted) |
 | `products[].name` | Line item label |
 | `products[].reference` | Product number (SKU) |
 | `products[].quantity` / `price` | Line item quantity / unit price |

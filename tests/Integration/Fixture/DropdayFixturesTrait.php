@@ -108,6 +108,9 @@ trait DropdayFixturesTrait
             'active' => true,
         ], $overrides);
 
+        // A null override removes the field, e.g. to let a variant inherit it from its parent.
+        $product = array_filter($product, static fn ($value) => $value !== null);
+
         $this->productRepository()->create([$product], Context::createDefaultContext());
 
         return $id;

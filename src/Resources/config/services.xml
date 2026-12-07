@@ -33,6 +33,12 @@
             <tag name="flow.action" key="action.dropday.send.order"/>
         </service>
 
+        <service id="Dropday\Shopware\Controller\OrderSyncController">
+            <argument type="service" id="Dropday\Shopware\OrderSync\OrderSyncService"/>
+            <argument type="service" id="order.repository"/>
+            <tag name="controller.service_arguments"/>
+        </service>
+
         <service id="Dropday\Shopware\OrderSync\ScheduledTask\RetryPendingOrdersTask">
             <tag name="shopware.scheduled.task"/>
         </service>

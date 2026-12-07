@@ -1,4 +1,4 @@
-.PHONY: up down logs reset up-65 up-66 up-67 down-65 down-66 down-67 logs-65 logs-66 logs-67 test test-65 test-66 test-67 test-phpunit test-e2e zip
+.PHONY: up down logs reset up-65 up-66 up-67 down-65 down-66 down-67 logs-65 logs-66 logs-67 test test-65 test-66 test-67 test-phpunit test-e2e build-admin zip
 
 # First boot pulls the images and runs plugin install inside boot_end.sh, per container.
 WAIT_TIMEOUT ?= 300
@@ -71,6 +71,10 @@ test-phpunit:
 
 test-e2e:
 	SUITE=e2e bin/run-tests.sh 65 66 67
+
+# Rebuilds src/Resources/public/administration for Shopware 6.5/6.6 (webpack) and 6.7 (Vite).
+build-admin:
+	bin/build-admin.sh
 
 # Builds dist/DropdayShopware.zip from the checked-out commit (see bin/build-zip.sh).
 zip:

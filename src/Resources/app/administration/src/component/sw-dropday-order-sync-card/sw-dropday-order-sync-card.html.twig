@@ -1,0 +1,129 @@
+{% block sw_dropday_order_sync_card %}
+<sw-card
+    class="sw-dropday-order-sync-card"
+    position-identifier="sw-dropday-order-sync-card"
+    :title="$tc('sw-dropday-order-sync.cardTitle')"
+    :is-loading="isLoading"
+>
+    {% block sw_dropday_order_sync_card_details %}
+    <dl class="sw-dropday-order-sync-card__details">
+        <dt>{{ $tc('sw-dropday-order-sync.labelStatus') }}</dt>
+        <dd>
+            <sw-label
+                class="sw-dropday-order-sync-card__status"
+                :variant="statusVariant"
+                appearance="pill"
+                size="medium"
+            >
+                {{ statusLabel }}
+            </sw-label>
+        </dd>
+
+        <template v-if="sync && sync.reference">
+            <dt>{{ $tc('sw-dropday-order-sync.labelReference') }}</dt>
+            <dd>
+                <a
+                    class="sw-dropday-order-sync-card__reference"
+                    :href="sync.orderUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    #{{ sync.reference }}
+                </a>
+            </dd>
+        </template>
+
+        <template v-if="sync && sync.attempts > 0">
+            <dt>{{ $tc('sw-dropday-order-sync.labelAttempts') }}</dt>
+            <dd class="sw-dropday-order-sync-card__attempts">{{ sync.attempts }}</dd>
+        </template>
+
+        <template v-if="sync && sync.sentAt">
+            <dt>{{ $tc('sw-dropday-order-sync.labelSentAt') }}</dt>
+            <dd>{{ formatDate(sync.sentAt) }}</dd>
+        </template>
+
+        <template v-if="sync && sync.nextAttemptAt">
+            <dt>{{ $tc('sw-dropday-order-sync.labelNextAttempt') }}</dt>
+            <dd>{{ formatDate(sync.nextAttemptAt) }}</dd>
+        </template>
+    </dl>
+    {% endblock %}
+
+    {% block sw_dropday_order_sync_card_error %}
+    <sw-alert
+        v-if="sync && sync.lastError"
+        class="sw-dropday-order-sync-card__error"
+        :variant="errorVariant"
+        :title="$tc('sw-dropday-order-sync.labelLastError')"
+    >
+        {{ sync.lastError }}
+    </sw-alert>
+    {% endblock %}
+
+    {% block sw_dropday_order_sync_card_actions %}
+    <div
+        v-if="canSend"
+        class="sw-dropday-order-sync-card__actions"
+    >
+        {# Two buttons rather than a dynamic variant: an empty variant drops the default style in 6.7. #}
+        <sw-button
+            v-if="status === 'never'"
+            class="sw-dropday-order-sync-card__send"
+            size="small"
+            variant="primary"
+            :is-loading="isSending"
+            :disabled="isSending || isLoading"
+            @click="onSendClick"
+        >
+            {{ buttonLabel }}
+        </sw-button>
+
+        <sw-button
+            v-else
+            class="sw-dropday-order-sync-card__send"
+            size="small"
+            :is-loading="isSending"
+            :disabled="isSending || isLoading || isBeingSent"
+            @click="onSendClick"
+        >
+            {{ buttonLabel }}
+        </sw-button>
+
+        <p class="sw-dropday-order-sync-card__hint">
+            {{ $tc('sw-dropday-order-sync.hintManualSend') }}
+        </p>
+    </div>
+    {% endblock %}
+
+    {% block sw_dropday_order_sync_card_confirm_modal %}
+    <sw-modal
+        v-if="showConfirmModal"
+        class="sw-dropday-order-sync-card__confirm-modal"
+        :title="$tc('sw-dropday-order-sync.confirmTitle')"
+        variant="small"
+        @modal-close="onCloseModal"
+    >
+        <p>{{ $tc('sw-dropday-order-sync.confirmText') }}</p>
+
+        <template #modal-footer>
+            <sw-button
+                size="small"
+                @click="onCloseModal"
+            >
+                {{ $tc('global.default.cancel') }}
+            </sw-button>
+
+            <sw-button
+                class="sw-dropday-order-sync-card__confirm"
+                size="small"
+                variant="danger"
+                @click="onConfirmResend"
+            >
+                {{ $tc('sw-dropday-order-sync.buttonSendAgain') }}
+            </sw-button>
+        </template>
+    </sw-modal>
+    {% endblock %}
+</sw-card>
+{% endblock %}

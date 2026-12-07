@@ -13,5 +13,30 @@
                 "description": "Diese Bestellung wird beim Ausführen dieses Flows zur Dropshipping-Abwicklung an Dropday übermittelt. Es ist keine weitere Konfiguration erforderlich."
             }
         }
+    },
+    "sw-dropday-order-sync": {
+        "cardTitle": "Dropday",
+        "labelStatus": "Status",
+        "labelReference": "Dropday-Bestellung",
+        "labelAttempts": "Versuche",
+        "labelSentAt": "Gesendet",
+        "labelNextAttempt": "Nächster Versuch",
+        "labelLastError": "Letzter Fehler",
+        "status": {
+            "never": "Nie gesendet",
+            "pending": "Wartet auf Versand",
+            "sending": "Wird gesendet",
+            "sent": "An Dropday gesendet",
+            "failed": "Fehlgeschlagen"
+        },
+        "buttonSend": "An Dropday senden",
+        "buttonSendAgain": "Erneut an Dropday senden",
+        "hintManualSend": "Sendet die Bestellung sofort, unabhängig von den Bedingungen Ihrer Flows.",
+        "confirmTitle": "Erneut an Dropday senden?",
+        "confirmText": "Diese Bestellung wurde bereits an Dropday gesendet. Senden Sie sie nur erneut, wenn sie in Dropday nicht mehr existiert, da sie sonst doppelt bearbeitet werden kann.",
+        "notificationSent": "Die Bestellung wurde an Dropday gesendet.",
+        "notificationRetry": "Dropday war nicht erreichbar. Die Bestellung wird automatisch erneut gesendet.",
+        "notificationBusy": "Die Bestellung wird gerade gesendet. Versuchen Sie es gleich noch einmal.",
+        "notificationFailed": "Dropday hat die Bestellung nicht angenommen. Siehe letzter Fehler."
     }
 }

@@ -55,7 +55,7 @@ class OrderPayloadMapperTest extends DropdayTestCase
         static::assertSame(24.2, $line['price']);
         static::assertSame('8712345678906', $line['ean13']);
         // The product's current stock: 6.6+ lower it when the order is written (7 - 2), 6.5 doesn't.
-        $stock = $this->productRepository()->search(new Criteria([$productId]), Context::createDefaultContext())->first()?->getStock();
+        $stock = $this->productRepository()->search(new Criteria([$productId]), Context::createDefaultContext())->getEntities()->first()?->getStock();
         static::assertContains($stock, [5, 7]);
         static::assertSame($stock, $line['stock_quantity']);
         static::assertSame(12.1, $line['purchase_price']);

@@ -4,13 +4,13 @@
         :disabled="isLoading"
         @click="onTestConnection"
     >
-        <sw-icon name="regular-refresh" v-if="isLoading" class="is--rotate" />
+        <sw-icon name="regular-sync" v-if="isLoading" class="is--rotate" />
         <template v-else>{{ $tc('sw-dropday-test-connection.buttonTestConnection') }}</template>
     </sw-button>
 
     <div v-if="result" :class="['sw-dropday-test-connection__result', result.success ? 'is--success' : 'is--error']">
         <sw-icon
-            :name="result.success ? 'regular-checkmark-circle' : 'regular-error-alt'"
+            :name="result.success ? 'regular-check-circle' : 'regular-exclamation-circle'"
             class="sw-dropday-test-connection__icon"
         />
         <span class="sw-dropday-test-connection__message">{{ result.message }}</span>

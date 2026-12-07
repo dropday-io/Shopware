@@ -208,6 +208,22 @@ class DropdayApiClientTest extends DropdayTestCase
         static::assertTrue($this->http->requests[0]['body']['test']);
     }
 
+    public function testRequestsHaveATimeout(): void
+    {
+        $this->configureDropday();
+        $options = [];
+        $this->http->queueCallback(static function (string $method, string $url, array $requestOptions) use (&$options) {
+            $options = $requestOptions;
+
+            return new \Symfony\Component\HttpClient\Response\MockResponse('{"reference":1}', ['http_code' => 200]);
+        });
+
+        $this->client->createOrder(['external_id' => '10001']);
+
+        static::assertEquals(15, $options['timeout']);
+        static::assertEquals(30, $options['max_duration']);
+    }
+
     public function testTestConnectionReportsSuccessAndFailure(): void
     {
         $this->configureDropday();

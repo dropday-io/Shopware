@@ -14,11 +14,34 @@
             <argument type="service" id="product.repository"/>
         </service>
 
-        <service id="Dropday\Shopware\Flow\SendOrderToDropdayAction">
+        <service id="Dropday\Shopware\OrderSync\DropdayOrderSyncDefinition">
+            <tag name="shopware.entity.definition" entity="dropday_order_sync"/>
+        </service>
+
+        <service id="Dropday\Shopware\OrderSync\OrderSyncService">
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+            <argument type="service" id="order.repository"/>
+            <argument type="service" id="dropday_order_sync.repository"/>
             <argument type="service" id="Dropday\Shopware\Service\OrderPayloadMapper"/>
             <argument type="service" id="Dropday\Shopware\Api\DropdayApiClient"/>
-            <argument type="service" id="order.repository"/>
+            <argument type="service" id="logger"/>
+        </service>
+
+        <service id="Dropday\Shopware\Flow\SendOrderToDropdayAction">
+            <argument type="service" id="Dropday\Shopware\OrderSync\OrderSyncService"/>
+            <argument type="service" id="logger"/>
             <tag name="flow.action" key="action.dropday.send.order"/>
+        </service>
+
+        <service id="Dropday\Shopware\OrderSync\ScheduledTask\RetryPendingOrdersTask">
+            <tag name="shopware.scheduled.task"/>
+        </service>
+
+        <service id="Dropday\Shopware\OrderSync\ScheduledTask\RetryPendingOrdersTaskHandler">
+            <argument type="service" id="scheduled_task.repository"/>
+            <argument type="service" id="logger"/>
+            <argument type="service" id="Dropday\Shopware\OrderSync\OrderSyncService"/>
+            <!-- registered as message handler through its #[AsMessageHandler] attribute -->
         </service>
 
         <service id="Dropday\Shopware\Command\TestConnectionCommand">

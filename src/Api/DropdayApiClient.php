@@ -16,6 +16,8 @@ class DropdayApiClient
 {
     private const CONFIG_DOMAIN = 'DropdayShopware.config.';
     private const DEFAULT_BASE_URL = 'https://dropday.io/api/v1';
+    private const TIMEOUT_SECONDS = 15;
+    private const MAX_DURATION_SECONDS = 30;
 
     public function __construct(
         private readonly HttpClientInterface $httpClient,
@@ -165,6 +167,10 @@ class DropdayApiClient
         if ($apiKey === '' || $accountId === '') {
             throw new DropdayApiException('Dropday API key or account ID is not configured for this sales channel.');
         }
+
+        // Stay well within the retry queue's claim (OrderSyncService::LOCK_MINUTES).
+        $options['timeout'] ??= self::TIMEOUT_SECONDS;
+        $options['max_duration'] ??= self::MAX_DURATION_SECONDS;
 
         $options['headers'] = array_merge($options['headers'] ?? [], [
             'Content-Type' => 'application/json',

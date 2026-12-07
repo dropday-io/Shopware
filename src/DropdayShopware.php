@@ -2,6 +2,7 @@
 
 namespace Dropday\Shopware;
 
+use Doctrine\DBAL\Connection;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
@@ -31,6 +32,7 @@ class DropdayShopware extends Plugin
         }
 
         $this->removeCustomFieldSet($uninstallContext->getContext());
+        $this->dropTables();
     }
 
     private function createCustomFieldSet(Context $context): void
@@ -75,6 +77,14 @@ class DropdayShopware extends Plugin
         }
 
         $repository->delete(array_map(static fn (string $id) => ['id' => $id], $ids), $context);
+    }
+
+    private function dropTables(): void
+    {
+        /** @var Connection $connection */
+        $connection = $this->container->get(Connection::class);
+
+        $connection->executeStatement('DROP TABLE IF EXISTS `dropday_order_sync`');
     }
 
     private function customFieldSetRepository(): EntityRepository

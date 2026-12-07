@@ -220,6 +220,21 @@ final class DropdayE2E
     }
 
     /**
+     * The order's row in the Dropday retry queue (entity dropday_order_sync), or [] when there is none.
+     *
+     * @return array<string, mixed>
+     */
+    public function orderSync(string $orderId): array
+    {
+        $result = $this->admin('POST', '/api/search/dropday-order-sync', [
+            'filter' => [['type' => 'equals', 'field' => 'orderId', 'value' => $orderId]],
+            'limit' => 1,
+        ]);
+
+        return $result['body']['data'][0] ?? [];
+    }
+
+    /**
      * @param array<string, mixed>|null $body
      *
      * @return array{status: int, headers: array<string, string>, body: mixed}

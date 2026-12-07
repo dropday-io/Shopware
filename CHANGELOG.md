@@ -10,6 +10,7 @@
 - Requests to the Dropday API time out after 15 seconds.
 - An order Dropday already has (HTTP 409, or a 422 on a duplicate `external_id`) is treated as sent instead of logged as an error.
 - `DropdayApiClient::sendOrder()` returns a `DropdayResponse` (status, body or transport error) without throwing, for callers that decide what to retry.
+- Order lines send the product's tags, categories, properties, variant options and manufacturer as `labels`. Variants use their parent's terms plus their own options.
 - Fix: variants now send the data they inherit from their parent product (brand, category, EAN, image, purchase price) instead of leaving it out.
 - Fix: a line whose product was deleted keeps the product id as `external_id` instead of switching to the line item id.
 - Development: PHPUnit integration tests and an end-to-end smoke test (checkout -> Flow Builder -> fake Dropday API), run in the Shopware 6.5, 6.6 and 6.7 containers with `make test` and in GitHub Actions.

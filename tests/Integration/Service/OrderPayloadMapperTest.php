@@ -8,6 +8,7 @@ use Dropday\Shopware\Tests\Integration\Fixture\OrderLoaderTrait;
 use Shopware\Core\Checkout\Cart\LineItem\LineItem;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
+use Shopware\Core\Framework\Uuid\Uuid;
 
 class OrderPayloadMapperTest extends DropdayTestCase
 {
@@ -145,6 +146,81 @@ class OrderPayloadMapperTest extends DropdayTestCase
         static::assertSame('Parent brand', $line['brand']);
         static::assertSame('Parent category', $line['category']);
         static::assertSame(12.1, $line['purchase_price']);
+    }
+
+    public function testTagsCategoriesPropertiesAndManufacturerAreSentAsLabels(): void
+    {
+        $productId = $this->createDropdayProduct([
+            'tags' => [['name' => 'Outdoor'], ['name' => 'Sale']],
+            'categories' => [['name' => 'Garden'], ['name' => 'Sale']],
+            'manufacturer' => ['name' => 'Acme &amp; Sons'],
+            'properties' => [['name' => 'Red', 'group' => ['name' => 'Colour']]],
+        ]);
+        $orderId = $this->createDropdayOrder([['productId' => $productId]]);
+
+        $line = $this->mapper()->map($this->loadOrderForDropday($orderId), Context::createDefaultContext())['products'][0];
+
+        $labels = $line['labels'];
+        sort($labels);
+        static::assertSame(['Acme & Sons', 'Garden', 'Outdoor', 'Red', 'Sale'], $labels, 'Unique names, HTML entities decoded.');
+    }
+
+    public function testVariantLabelsCombineInheritedTermsWithItsOwnOptions(): void
+    {
+        $sizeGroupId = Uuid::randomHex();
+        $sizeM = Uuid::randomHex();
+        $sizeXl = Uuid::randomHex();
+        $parentId = $this->createDropdayProduct([
+            'productNumber' => 'DD-LABEL-PARENT',
+            'tags' => [['name' => 'Outdoor']],
+            'categories' => [['name' => 'Chairs']],
+            'manufacturer' => ['name' => 'Acme'],
+            // Like Shopware's variant generator: the parent lists every size as a property.
+            'properties' => [
+                ['name' => 'Teak', 'group' => ['name' => 'Material']],
+                ['id' => $sizeM, 'name' => 'M', 'group' => ['id' => $sizeGroupId, 'name' => 'Size']],
+                ['id' => $sizeXl, 'name' => 'XL', 'groupId' => $sizeGroupId],
+            ],
+        ]);
+        $variantId = $this->createDropdayProduct([
+            'parentId' => $parentId,
+            'productNumber' => 'DD-LABEL-PARENT.M',
+            'name' => null,
+            'price' => null,
+            'tax' => null,
+            'manufacturer' => null,
+            'categories' => null,
+            'options' => [['id' => $sizeM]],
+        ]);
+        $orderId = $this->createDropdayOrder([['productId' => $variantId]]);
+
+        $labels = $this->mapper()->map($this->loadOrderForDropday($orderId), Context::createDefaultContext())['products'][0]['labels'];
+        sort($labels);
+
+        static::assertSame(['Acme', 'Chairs', 'M', 'Outdoor', 'Teak'], $labels, 'Only the bought size, not every size of the parent.');
+    }
+
+    public function testLabelOfTheMaximumLengthIsSentWhole(): void
+    {
+        // Shopware limits these names to 255 characters, Dropday limits labels to 255: the
+        // mapper's cut is only a safeguard, so the longest name must pass unchanged.
+        $longest = str_repeat('é', 255);
+        $productId = $this->createDropdayProduct(['tags' => [['name' => $longest]], 'manufacturer' => null, 'categories' => null]);
+        $orderId = $this->createDropdayOrder([['productId' => $productId]]);
+
+        $labels = $this->mapper()->map($this->loadOrderForDropday($orderId), Context::createDefaultContext())['products'][0]['labels'];
+
+        static::assertSame([$longest], $labels);
+    }
+
+    public function testProductWithoutTermsHasNoLabels(): void
+    {
+        $productId = $this->createDropdayProduct(['manufacturer' => null, 'categories' => null]);
+        $orderId = $this->createDropdayOrder([['productId' => $productId]]);
+
+        $line = $this->mapper()->map($this->loadOrderForDropday($orderId), Context::createDefaultContext())['products'][0];
+
+        static::assertArrayNotHasKey('labels', $line);
     }
 
     private function mapper(): OrderPayloadMapper

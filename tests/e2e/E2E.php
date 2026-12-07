@@ -236,14 +236,15 @@ final class DropdayE2E
 
     /**
      * @param array<string, mixed>|null $body
+     * @param list<string> $headers extra request headers
      *
      * @return array{status: int, headers: array<string, string>, body: mixed}
      */
-    public function admin(string $method, string $path, ?array $body = null, bool $expectSuccess = true): array
+    public function admin(string $method, string $path, ?array $body = null, bool $expectSuccess = true, array $headers = []): array
     {
-        $response = $this->http($method, $this->shopUrl . $path, $body, [
+        $response = $this->http($method, $this->shopUrl . $path, $body, array_merge([
             'Authorization: Bearer ' . $this->adminToken(),
-        ]);
+        ], $headers));
 
         if ($expectSuccess && $response['status'] >= 400) {
             throw new \RuntimeException(sprintf('Admin API %s %s failed with %d: %s', $method, $path, $response['status'], json_encode($response['body'])));

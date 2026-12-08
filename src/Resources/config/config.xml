@@ -39,5 +39,68 @@
             <helpText lang="de-DE">Nur ändern, wenn Dropday-Support dies anweist, z. B. um auf eine Staging-Umgebung zu verweisen.</helpText>
             <defaultValue>https://dropday.io/api/v1</defaultValue>
         </input-field>
+
+        <input-field type="text">
+            <name>webhookBaseUrl</name>
+            <label>Webhook base URL</label>
+            <label lang="de-DE">Basis-URL für den Webhook</label>
+            <placeholder>https://www.example.com</placeholder>
+            <placeholder lang="de-DE">https://www.example.com</placeholder>
+            <helpText>The public URL of this shop, which Dropday sends track and trace to. Leave empty to use the shop URL (APP_URL).</helpText>
+            <helpText lang="de-DE">Die öffentliche URL dieses Shops, an die Dropday Sendungsverfolgungsdaten sendet. Leer lassen, um die Shop-URL (APP_URL) zu verwenden.</helpText>
+        </input-field>
+
+        <component name="sw-dropday-test-connection">
+            <name>testConnection</name>
+            <label>Test connection</label>
+            <label lang="de-DE">Verbindung testen</label>
+            <helpText>Test the connection to the Dropday API with the current configuration.</helpText>
+            <helpText lang="de-DE">Testet die Verbindung zur Dropday API mit der aktuellen Konfiguration.</helpText>
+        </component>
+    </card>
+    <card>
+        <title>Data sent to Dropday</title>
+        <title lang="de-DE">An Dropday gesendete Daten</title>
+
+        <input-field type="text">
+            <name>orderCustomFields</name>
+            <label>Order custom fields</label>
+            <label lang="de-DE">Zusatzfelder der Bestellung</label>
+            <placeholder>gift_message, delivery_floor</placeholder>
+            <placeholder lang="de-DE">gift_message, delivery_floor</placeholder>
+            <helpText>Comma-separated technical names of order custom fields (e.g. extra checkout fields) to send to Dropday as custom order data. Empty values are left out.</helpText>
+            <helpText lang="de-DE">Kommagetrennte technische Namen von Zusatzfeldern der Bestellung (z. B. zusätzliche Checkout-Felder), die als benutzerdefinierte Bestelldaten an Dropday gesendet werden. Leere Werte werden ausgelassen.</helpText>
+        </input-field>
+
+        <input-field type="text">
+            <name>productCustomFields</name>
+            <label>Product custom fields</label>
+            <label lang="de-DE">Zusatzfelder des Produkts</label>
+            <placeholder>supplier_code, warehouse_location</placeholder>
+            <placeholder lang="de-DE">supplier_code, warehouse_location</placeholder>
+            <helpText>Comma-separated technical names of product custom fields to send with each order line as custom data. Empty values are left out.</helpText>
+            <helpText lang="de-DE">Kommagetrennte technische Namen von Zusatzfeldern des Produkts, die mit jeder Bestellposition als benutzerdefinierte Daten gesendet werden. Leere Werte werden ausgelassen.</helpText>
+        </input-field>
+
+        <input-field type="text">
+            <name>supplierCustomField</name>
+            <label>Supplier custom field</label>
+            <label lang="de-DE">Zusatzfeld für den Lieferanten</label>
+            <placeholder>supplier_name</placeholder>
+            <placeholder lang="de-DE">supplier_name</placeholder>
+            <helpText>Technical name of the product custom field that holds the product's supplier, sent as the order line's supplier. Shopware has no supplier of its own.</helpText>
+            <helpText lang="de-DE">Technischer Name des Zusatzfelds des Produkts, das den Lieferanten enthält; wird als Lieferant der Bestellposition gesendet. Shopware hat keinen eigenen Lieferanten.</helpText>
+        </input-field>
+    </card>
+
+    <card>
+        <title>Track and trace</title>
+        <title lang="de-DE">Sendungsverfolgung</title>
+
+        <component name="sw-dropday-webhook">
+            <name>webhook</name>
+            <label>Track and trace webhook</label>
+            <label lang="de-DE">Webhook für die Sendungsverfolgung</label>
+        </component>
     </card>
 </config>

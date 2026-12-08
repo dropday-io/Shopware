@@ -10,6 +10,7 @@ use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityCollection;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
+use Shopware\Core\System\SystemConfig\SystemConfigService;
 
 /**
  * Builds a Dropday "create order" payload (https://docs.dropday.io/orders/docs/) from a
@@ -17,8 +18,13 @@ use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
  */
 class OrderPayloadMapper
 {
+    private const MAX_LABEL_LENGTH = 255;
+
+    private const CONFIG_DOMAIN = 'DropdayShopware.config.';
+
     public function __construct(
         private readonly EntityRepository $productRepository,
+        private readonly SystemConfigService $systemConfigService,
     ) {
     }
 
@@ -45,7 +51,49 @@ class OrderPayloadMapper
             'products' => $this->mapProducts($order, $context),
         ];
 
+        $custom = $this->orderCustomData($order);
+        if ($custom !== []) {
+            $payload['custom'] = $custom;
+        }
+
         return $payload;
+    }
+
+    /**
+     * The order custom fields chosen in the plugin configuration ("Order custom fields"), as
+     * Dropday's order-level `custom` data.
+     * Only scalar values are sent; booleans as 0/1; empty values are left out.
+     *
+     * @return array<string, string|int|float>
+     */
+    private function orderCustomData(OrderEntity $order): array
+    {
+        $keys = $this->configuredKeys('orderCustomFields', $order->getSalesChannelId());
+        $customFields = $order->getCustomFields() ?? [];
+
+        $custom = [];
+        foreach ($keys as $key) {
+            $value = $customFields[$key] ?? null;
+            if (\is_bool($value)) {
+                $custom[$key] = (int) $value;
+            } elseif (\is_scalar($value) && $value !== '') {
+                $custom[$key] = $value;
+            }
+        }
+
+        return $custom;
+    }
+
+    /**
+     * A comma-separated list from the plugin configuration, trimmed and without empty entries.
+     *
+     * @return list<string>
+     */
+    private function configuredKeys(string $configKey, ?string $salesChannelId): array
+    {
+        $value = $this->systemConfigService->getString(self::CONFIG_DOMAIN . $configKey, $salesChannelId);
+
+        return array_values(array_unique(array_filter(array_map('trim', explode(',', $value)), static fn (string $key) => $key !== '')));
     }
 
     private function shippingCost(OrderEntity $order): float
@@ -102,20 +150,33 @@ class OrderPayloadMapper
 
         $products = $this->loadProducts($productIds, $context);
 
+        $salesChannelId = $order->getSalesChannelId();
+        $customFieldKeys = $this->configuredKeys('productCustomFields', $salesChannelId);
+        $supplierField = trim($this->systemConfigService->getString(self::CONFIG_DOMAIN . 'supplierCustomField', $salesChannelId));
+
         $result = [];
         foreach ($productLineItems as $lineItem) {
-            $result[] = $this->mapProductLine($lineItem, $productIds !== [] ? $products->get((string) $lineItem->getProductId()) : null);
+            $result[] = $this->mapProductLine(
+                $lineItem,
+                $productIds !== [] ? $products->get((string) $lineItem->getProductId()) : null,
+                $customFieldKeys,
+                $supplierField
+            );
         }
 
         return $result;
     }
 
-    private function mapProductLine(OrderLineItemEntity $lineItem, ?ProductEntity $product): array
+    /**
+     * @param list<string> $customFieldKeys product custom fields to send as custom data
+     */
+    private function mapProductLine(OrderLineItemEntity $lineItem, ?ProductEntity $product, array $customFieldKeys = [], string $supplierField = ''): array
     {
         $payload = $lineItem->getPayload() ?? [];
 
         $line = [
-            'external_id' => (string) ($lineItem->getProductId() ?? $lineItem->getId()),
+            // The product bought; referencedId keeps it after the product was deleted.
+            'external_id' => (string) ($lineItem->getProductId() ?? $lineItem->getReferencedId() ?? $lineItem->getId()),
             'name' => (string) $lineItem->getLabel(),
             'reference' => $product?->getProductNumber() ?? (string) ($payload['productNumber'] ?? ''),
             'quantity' => $lineItem->getQuantity(),
@@ -151,14 +212,145 @@ class OrderPayloadMapper
             if ($categoryName) {
                 $line['category'] = $categoryName;
             }
+
+            $labels = $this->labels($product);
+            if ($labels !== []) {
+                $line['labels'] = $labels;
+            }
+
+            $line = array_merge($line, $this->dimensions($product));
         }
 
-        $custom = $this->mapCustomOptions($payload);
+        $productCustomFields = $product !== null ? $this->productCustomFields($product) : [];
+
+        if ($supplierField !== '') {
+            $supplier = $productCustomFields[$supplierField] ?? null;
+            if (is_scalar($supplier) && !\is_bool($supplier) && trim((string) $supplier) !== '') {
+                $line['supplier'] = trim((string) $supplier);
+            }
+        }
+
+        $custom = array_merge(
+            $this->scalarValues($productCustomFields, $customFieldKeys),
+            $this->mapCustomOptions($payload)
+        );
         if ($custom !== []) {
             $line['custom'] = $custom;
         }
 
         return $line;
+    }
+
+    /**
+     * The product's tags, categories, manufacturer, properties and variant options as order line
+     * labels. A variant uses its parent's tags, categories and properties when it has none of
+     * its own; of the property
+     * groups that make up the variant (e.g. size), only the variant's own option is sent, not
+     * every size of the parent.
+     *
+     * @return list<string>
+     */
+    private function labels(ProductEntity $product): array
+    {
+        $variantGroupIds = [];
+        foreach ($product->getOptions() ?? [] as $option) {
+            $variantGroupIds[$option->getGroupId()] = true;
+        }
+
+        $names = [];
+        foreach ([$product->getTags(), $product->getCategories()] as $collection) {
+            foreach ($collection ?? [] as $entity) {
+                $names[] = $this->translated($entity, 'getName');
+            }
+        }
+        foreach ($product->getProperties() ?? [] as $property) {
+            if (!isset($variantGroupIds[$property->getGroupId()])) {
+                $names[] = $this->translated($property, 'getName');
+            }
+        }
+        foreach ($product->getOptions() ?? [] as $option) {
+            $names[] = $this->translated($option, 'getName');
+        }
+        $names[] = $this->translated($product->getManufacturer(), 'getName');
+
+        $labels = [];
+        foreach ($names as $name) {
+            if ($name === null) {
+                continue;
+            }
+
+            // Dropday rejects labels longer than 255 characters.
+            $label = mb_substr(trim(html_entity_decode($name, \ENT_QUOTES | \ENT_HTML5, 'UTF-8')), 0, self::MAX_LABEL_LENGTH);
+            if ($label !== '' && !\in_array($label, $labels, true)) {
+                $labels[] = $label;
+            }
+        }
+
+        return $labels;
+    }
+
+    /**
+     * Height, width and length in centimetres and weight in kilograms. Shopware stores
+     * dimensions in millimetres. Dropday doesn't
+     * document units; its examples (height 2.5, width 30, weight 0.45) fit cm and kg. Values
+     * a product doesn't have are left out.
+     *
+     * @return array<string, float>
+     */
+    private function dimensions(ProductEntity $product): array
+    {
+        $values = [
+            'height' => $product->getHeight() !== null ? $product->getHeight() / 10 : null,
+            'width' => $product->getWidth() !== null ? $product->getWidth() / 10 : null,
+            'length' => $product->getLength() !== null ? $product->getLength() / 10 : null,
+            'weight' => $product->getWeight(),
+        ];
+
+        $dimensions = [];
+        foreach ($values as $key => $value) {
+            if ($value !== null && $value > 0) {
+                $dimensions[$key] = round((float) $value, 3);
+            }
+        }
+
+        return $dimensions;
+    }
+
+    /**
+     * The product's custom fields in the order's language, with fallback to the default language
+     * and to the parent product (for a variant without own custom fields).
+     *
+     * @return array<string, mixed>
+     */
+    private function productCustomFields(ProductEntity $product): array
+    {
+        $customFields = $product->getTranslation('customFields') ?? $product->getCustomFields();
+
+        return \is_array($customFields) ? $customFields : [];
+    }
+
+    /**
+     * The chosen keys' values that Dropday can take as custom data: scalars, booleans as 0/1,
+     * without empty values.
+     *
+     * @param array<string, mixed> $values
+     * @param list<string> $keys
+     *
+     * @return array<string, string|int|float>
+     */
+    private function scalarValues(array $values, array $keys): array
+    {
+        $result = [];
+        foreach ($keys as $key) {
+            $value = $values[$key] ?? null;
+            if (\is_bool($value)) {
+                $result[$key] = (int) $value;
+            } elseif (\is_scalar($value) && $value !== '') {
+                $result[$key] = $value;
+            }
+        }
+
+        return $result;
     }
 
     private function mapCustomOptions(array $payload): array
@@ -185,8 +377,15 @@ class OrderPayloadMapper
         $criteria->addAssociation('categories');
         $criteria->addAssociation('cover.media');
         $criteria->addAssociation('purchasePrices');
+        $criteria->addAssociation('tags');
+        $criteria->addAssociation('properties');
+        $criteria->addAssociation('options');
 
-        return $this->productRepository->search($criteria, $context)->getEntities();
+        // Variants inherit what they don't set themselves (manufacturer, categories, EAN, cover,
+        // purchase price, ...) from their parent only when inheritance is considered.
+        return $context->enableInheritance(
+            fn (Context $inheritanceContext) => $this->productRepository->search($criteria, $inheritanceContext)->getEntities()
+        );
     }
 
     /**

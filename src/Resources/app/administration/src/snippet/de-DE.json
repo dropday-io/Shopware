@@ -1,4 +1,7 @@
 {
+    "sw-dropday-test-connection": {
+        "buttonTestConnection": "Verbindung testen"
+    },
     "sw-flow": {
         "actions": {
             "labelDropdaySendOrder": "Bestellung an Dropday senden",
@@ -10,5 +13,49 @@
                 "description": "Diese Bestellung wird beim Ausführen dieses Flows zur Dropshipping-Abwicklung an Dropday übermittelt. Es ist keine weitere Konfiguration erforderlich."
             }
         }
+    },
+    "sw-dropday-order-sync": {
+        "cardTitle": "Dropday",
+        "labelStatus": "Status",
+        "labelReference": "Dropday-Bestellung",
+        "labelAttempts": "Versuche",
+        "labelSentAt": "Gesendet",
+        "labelNextAttempt": "Nächster Versuch",
+        "labelLastError": "Letzter Fehler",
+        "status": {
+            "never": "Nie gesendet",
+            "pending": "Wartet auf Versand",
+            "sending": "Wird gesendet",
+            "sent": "An Dropday gesendet",
+            "failed": "Fehlgeschlagen"
+        },
+        "buttonSend": "An Dropday senden",
+        "buttonSendAgain": "Erneut an Dropday senden",
+        "hintManualSend": "Sendet die Bestellung sofort, unabhängig von den Bedingungen Ihrer Flows.",
+        "confirmTitle": "Erneut an Dropday senden?",
+        "confirmText": "Diese Bestellung wurde bereits an Dropday gesendet. Senden Sie sie nur erneut, wenn sie in Dropday nicht mehr existiert, da sie sonst doppelt bearbeitet werden kann.",
+        "notificationSent": "Die Bestellung wurde an Dropday gesendet.",
+        "notificationRetry": "Dropday war nicht erreichbar. Die Bestellung wird automatisch erneut gesendet.",
+        "notificationBusy": "Die Bestellung wird gerade gesendet. Versuchen Sie es gleich noch einmal.",
+        "notificationFailed": "Dropday hat die Bestellung nicht angenommen. Siehe letzter Fehler."
+    },
+    "sw-dropday-webhook": {
+        "intro": "Dropday sendet die Sendungsverfolgung versendeter Bestellungen über einen Webhook an diesen Shop. Er wird installiert, wenn Sie Ihren API-Schlüssel und Ihre Konto-ID speichern.",
+        "loading": "Webhook wird geprüft …",
+        "noAccount": "Speichern Sie Ihren API-Schlüssel und Ihre Konto-ID, um den Webhook zu installieren.",
+        "installed": "Für Konto {account} installiert. Dropday sendet die Sendungsverfolgung an",
+        "notInstalled": "Für Konto {account} nicht installiert. Dropday kann noch keine Sendungsverfolgung an diesen Shop senden.",
+        "buttonInstall": "Webhook installieren",
+        "buttonReinstall": "Webhook neu installieren",
+        "hintReinstall": "Eine Neuinstallation ersetzt den Webhook in Dropday durch einen neuen, zum Beispiel nachdem Sie sein Secret in Dropday erneuert haben."
+    },
+    "sw-dropday-shipments": {
+        "cardTitle": "Dropday-Sendungen",
+        "columnSupplier": "Lieferant",
+        "columnCarrier": "Versanddienstleister",
+        "columnTracking": "Sendungsverfolgung",
+        "columnQuantity": "Artikel",
+        "columnShipped": "Versendet",
+        "trackingLink": "Sendung verfolgen"
     }
 }

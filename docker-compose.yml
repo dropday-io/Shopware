@@ -1,24 +1,66 @@
+x-dropday-shop: &dropday-shop
+  volumes:
+    - ".:/var/www/html/custom/plugins/DropdayShopware"
+    - "./docker/boot_end.sh:/var/www/boot_end.sh"
+  environment: &dropday-env
+    XDEBUG_ENABLED: "0"
+    DROPDAY_ACCOUNT_ID: ${DROPDAY_ACCOUNT_ID:-}
+    DROPDAY_API_KEY: ${DROPDAY_API_KEY:-}
+    DROPDAY_BASE_URL: ${DROPDAY_BASE_URL:-}
+    DROPDAY_LIVE_MODE: ${DROPDAY_LIVE_MODE:-}
+  # Healthy only after boot_end.sh finishes installing the plugin (ready marker).
+  # Apache comes up before boot_end, so a plain HTTP check races the install.
+  healthcheck:
+    # The storefront domain is http://localhost: a request to 127.0.0.1 matches no sales channel.
+    test: ["CMD-SHELL", "test -f /tmp/dropday-plugin-ready && curl -fsS http://localhost/ >/dev/null"]
+    interval: 5s
+    timeout: 5s
+    retries: 60
+    start_period: 60s
+
 services:
-  shop:
-    image: dockware/shopware:${SHOPWARE_VERSION:-6.6-latest}
-    container_name: dropday-shopware
+  # One dockware container per supported Shopware major version, run concurrently so the
+  # plugin (composer.json: ~6.5.0 || ~6.6.0 || ^6.7) can be exercised against all three
+  # without switching SHOPWARE_VERSION and rebuilding. Each is a fully self-contained
+  # Shopware + DB stack; they only share the read-mostly plugin source bind mount.
+  shop-65:
+    <<: *dropday-shop
+    image: dockware/shopware:6.5-latest
+    container_name: dropday-shopware-65
     ports:
-      - "${SHOPWARE_PORT:-8080}:80"
-      - "${ADMINER_PORT:-8888}:8888"
-    volumes:
-      - ".:/var/www/html/custom/plugins/DropdayShopware"
-      - "./docker/boot_end.sh:/var/www/boot_end.sh"
+      - "8065:80"
+      - "8865:8888"
+
+  shop-66:
+    <<: *dropday-shop
+    image: dockware/shopware:6.6-latest
+    container_name: dropday-shopware-66
+    ports:
+      - "8066:80"
+      - "8866:8888"
+
+  shop-67:
+    <<: *dropday-shop
+    image: dockware/shopware:6.7-latest
+    container_name: dropday-shopware-67
+    ports:
+      - "8067:80"
+      - "8867:8888"
+
+  # Shopware 6.8 is not released yet (planned for 2027). This container runs the newest 6.7 with
+  # Shopware's major feature flag "v6.8.0.0" switched on (V6_8_0_0=1, written to .env.local and
+  # .env.test.local by boot_end.sh): it activates the breaking changes of 6.8 that already ship
+  # in 6.7, so the plugin is checked against them early. A forward-compatibility check, not 6.8.
+  shop-68:
+    <<: *dropday-shop
+    image: dockware/shopware:6.7-latest
+    container_name: dropday-shopware-68
     environment:
-      - XDEBUG_ENABLED=0
-      - DROPDAY_ACCOUNT_ID=${DROPDAY_ACCOUNT_ID:-}
-      - DROPDAY_API_KEY=${DROPDAY_API_KEY:-}
-      - DROPDAY_BASE_URL=${DROPDAY_BASE_URL:-}
-      - DROPDAY_LIVE_MODE=${DROPDAY_LIVE_MODE:-}
-    # Healthy only after boot_end.sh finishes installing the plugin (ready marker).
-    # Apache comes up before boot_end, so a plain HTTP check races the install.
-    healthcheck:
-      test: ["CMD-SHELL", "test -f /tmp/dropday-plugin-ready && curl -fsS http://127.0.0.1/ >/dev/null"]
-      interval: 5s
-      timeout: 5s
-      retries: 60
-      start_period: 60s
+      <<: *dropday-env
+      SHOPWARE_FEATURE_FLAGS: V6_8_0_0
+      # dockware's demo data and sample plugins still ship XML service definitions, which 6.8
+      # no longer loads.
+      SHOPWARE_DEACTIVATE_PLUGINS: SwagPlatformDemoData,DockwareSamplePlugin
+    ports:
+      - "8068:80"
+      - "8868:8888"

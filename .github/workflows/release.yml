@@ -1,0 +1,81 @@
+name: Release draft
+
+# When a push to main changes the version in composer.json, build the plugin zip and create a
+# draft release v<version> with it. Publishing the draft (which creates the tag) stays a manual
+# step. Nothing happens when a release for that version already exists.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - composer.json
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release-draft:
+    name: Draft release for the composer.json version
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Read the plugin version
+        id: version
+        run: |
+          VERSION=$(jq -r '.version // empty' composer.json)
+          if ! echo "${VERSION}" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error file=composer.json::No valid version in composer.json: '${VERSION}'"
+            exit 1
+          fi
+          echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "tag=v${VERSION}" >> "${GITHUB_OUTPUT}"
+
+      - name: Check whether the release exists
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if gh release view "${TAG}" > /dev/null 2>&1; then
+            echo "::notice::Release ${TAG} already exists, nothing to do."
+            echo "exists=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "exists=false" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Build the plugin zip
+        if: steps.release.outputs.exists == 'false'
+        run: bin/build-zip.sh
+
+      - name: Take the release notes from the changelog
+        if: steps.release.outputs.exists == 'false'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          # The "## <version>" section of CHANGELOG.md, without its heading.
+          awk -v version="${VERSION}" '
+            $0 == "## " version { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+          if [ -z "$(tr -d '[:space:]' < release-notes.md)" ]; then
+            echo "Dropday for Shopware ${VERSION}." > release-notes.md
+          fi
+          cat release-notes.md
+
+      - name: Create the draft release
+        if: steps.release.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "${TAG}" dist/DropdayShopware.zip \
+            --draft \
+            --target "${GITHUB_SHA}" \
+            --title "Dropday for Shopware ${VERSION}" \
+            --notes-file release-notes.md
